@@ -2,7 +2,29 @@
 
 Choose the VS Code extensions you want for each project.
 
-[Install](#install) · [Usage](#usage) · [Configuration](#configuration) · [CLI](#cli)
+[Example](#example) · [Install](#install) · [Usage](#usage) · [Configuration](#configuration) · [CLI](#cli)
+
+## Example
+
+You open `shop-web`, a TypeScript project, with a base of Code Loadout and EditorConfig. The project uses Oxc and needs Markdown tools for its documentation.
+
+### See what the project needs
+
+Code Loadout detects Oxc from `.oxlintrc.json`. Hover over **Loadout · 3** to see that Oxc is unavailable in this window.
+
+![Loadout status shows that the project needs Oxc and the current window does not have it](assets/story/detect-oxc.png)
+
+### Add Markdown tools
+
+Choose **Edit Project Extensions** from the status menu. Create a group named `docs`, select Markdown All in One, and save.
+
+![The docs group picker shows Markdown All in One selected](assets/story/choose-markdown.png)
+
+### Share the result
+
+Code Loadout saves both groups to `.vscode/extension-groups.json`. The status changes to **Loadout · 4**. Share the file so teammates can see the same project requirements with their own base.
+
+![Loadout status shows four required extensions across the base, Oxc group, and docs group](assets/story/saved-loadout.png)
 
 ## Features
 
