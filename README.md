@@ -14,9 +14,11 @@ Choose the VS Code extensions you want for each project.
 
 ## Install
 
-Use VS Code Desktop 1.146 or later. Make sure that the VS Code `code` command is on your `PATH`.
+For Marketplace installs, search for `pyyupsk.code-loadout` in the VS Code Extensions view.
 
-Build the extension package from this repository with Bun and Node.js 24 or later.
+Use VS Code Desktop 1.146 or later. The profile commands need the VS Code `code` command on your `PATH`. Linux is the tested platform.
+
+To build a local VSIX, use Bun and Node.js 24 or later.
 
 ```sh
 bun install --frozen-lockfile
@@ -43,7 +45,7 @@ To open the project with its own extension set, choose **Prepare Profile** and n
 
 Choose **Switch Project** to select a folder in the current window. If you have no registered profiles, VS Code opens the folder and its usual extensions. If you have registered profiles, Code Loadout picks the first profile whose installed extensions match the required set. Close any other window for that folder before switching profiles.
 
-Use **Manage Profiles** to create a profile from a checklist, edit its extensions, or remove it from automatic selection. If the selected set includes a local copy of Code Loadout, select its VSIX when prompted. To delete a profile from VS Code, open the VS Code Profiles view.
+Use **Manage Profiles** to create a profile from a checklist, edit its extensions, or remove it from automatic selection. Code Loadout installs itself in the new profile from the Marketplace when required. If the Marketplace does not list it, select your local VSIX when prompted. To delete a profile from VS Code, open the VS Code Profiles view.
 
 ## Configuration
 

@@ -2,7 +2,9 @@ import { ProgressLocation, window } from 'vscode';
 
 import { savePreparedProfile } from '@/config/user';
 import type { resolveProject } from '@/project/resolve';
-import { createProfile, installProfileExtensions, listProfileExtensions } from '@/vscode/cli';
+import { createProfile, listProfileExtensions } from '@/vscode/cli';
+
+import { installManagedExtensions } from './install';
 
 function extraExtensions(installed: string[], expected: string[]) {
   const extra = installed.filter((id) => !expected.includes(id));
@@ -16,21 +18,6 @@ function extraExtensions(installed: string[], expected: string[]) {
 
 export function isEditableProfileName(name: string) {
   return Boolean(name) && !/^-|^default$/i.test(name) && !/[\r\n\0]/u.test(name);
-}
-
-export async function selectCodeLoadoutVsix() {
-  const [file] =
-    (await window.showOpenDialog({
-      title: 'Select the Code Loadout VSIX for this profile',
-      openLabel: 'Use VSIX',
-      filters: { 'VS Code Extension': ['vsix'] },
-    })) ?? [];
-
-  if (file && file.scheme !== 'file') {
-    throw new Error('Select a local Code Loadout VSIX file.');
-  }
-
-  return file?.fsPath;
 }
 
 export async function promptProfileName(title: string) {
@@ -57,16 +44,6 @@ export async function prepareNamedProfile(
   const installed = await listProfileExtensions(name);
   extraExtensions(installed ?? [], expected);
 
-  let localVsix: string | undefined;
-
-  if (expected.includes(extensionId) && !installed?.includes(extensionId)) {
-    localVsix = await selectCodeLoadoutVsix();
-
-    if (!localVsix) {
-      return;
-    }
-  }
-
   const action = 'Prepare Profile';
   const description = installed
     ? 'Install any missing extensions and register this profile.'
@@ -89,12 +66,11 @@ export async function prepareNamedProfile(
       await savePreparedProfile(name, async () => {
         const current = (await listProfileExtensions(name)) ?? (await createProfile(name));
         extraExtensions(current, expected);
-        await installProfileExtensions(
-          name,
-          expected
-            .filter((id) => !current.includes(id))
-            .map((id) => (id === extensionId && localVsix ? localVsix : id)),
-        );
+        const missingExtensions = expected.filter((id) => !current.includes(id));
+
+        if (!(await installManagedExtensions(name, missingExtensions, extensionId))) {
+          return false;
+        }
 
         const verified = await listProfileExtensions(name);
 

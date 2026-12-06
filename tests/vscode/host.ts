@@ -58,9 +58,11 @@ case "$1:$#" in
           printf '%s\n' 'eamodio.gitlens'
         fi
         ;;
-      'Python')
-        if test -f "$state.python"; then
-          cat "$state.python"
+      'Python'|'Store Python')
+        profile="$state.python"
+        if test "$3" = 'Store Python'; then profile="$state.store"; fi
+        if test -f "$profile"; then
+          cat "$profile"
         else
           printf "Profile '%s' not found.\\n" "$3" >&2
           exit 1
@@ -77,6 +79,7 @@ case "$1:$#" in
     ;;
   --new-window:3)
     test "$2" = '--profile' || exit 2
+    if test "$3" = 'Store Python'; then touch "$state.store"; exit; fi
     if test "$3" = 'Python'; then
       test ! -e "$state.python" || exit 2
       touch "$state.python"
@@ -87,16 +90,32 @@ case "$1:$#" in
     # Simulate a profile that already has one extension after creation.
     printf '%s\n' 'eamodio.gitlens' > "$state"
     ;;
-  --profile:8)
-    test "$2" = 'Python' && test -f "$state.python" || exit 2
+  --profile:6)
+    case "$2" in
+      'Python') profile="$state.python" ;;
+      'Store Python') profile="$state.store" ;;
+      *) exit 2 ;;
+    esac
+    grep -Fx 'pyyupsk.code-loadout' "$profile" > /dev/null || exit 2
     test "$3" = '--install-extension' && test "$4" = 'eamodio.gitlens' || exit 2
     test "$5" = '--install-extension' && test "$6" = 'ms-python.python' || exit 2
-    test "$7" = '--install-extension' && test "$8" = "$XDG_CONFIG_HOME/code-loadout/Code Loadout.vsix" || exit 2
-    printf '%s\\n' "$4" "$6" 'pyyupsk.code-loadout' 'ms-python.debugpy' > "$state.python"
+    printf '%s\\n' "$4" "$6" 'ms-python.debugpy' >> "$profile"
     ;;
   --profile:4)
+    if test "$2" = 'Store Python'; then
+      test "$3:$4" = '--install-extension:pyyupsk.code-loadout' || exit 2
+      printf '%s\\n' "$4" >> "$state.store"
+      exit
+    fi
     if test "$2" = 'Python'; then
       case "$3:$4" in
+        --install-extension:pyyupsk.code-loadout)
+          printf "Extension '%s' not found.\\n" "$4" >&2
+          exit 1
+          ;;
+        --install-extension:"$XDG_CONFIG_HOME/code-loadout/Code Loadout.vsix")
+          printf '%s\\n' 'pyyupsk.code-loadout' >> "$state.python"
+          ;;
         --install-extension:editorconfig.editorconfig)
           printf '%s\\n' "$4" >> "$state.python"
           ;;

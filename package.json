@@ -1,16 +1,32 @@
 {
   "name": "code-loadout",
   "displayName": "Code Loadout",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
-  "description": "Open projects with a VS Code profile that matches their extensions.",
+  "description": "Choose the VS Code extensions you want for each project.",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "extensions",
+    "loadout",
+    "profiles",
+    "tooling",
+    "workspace"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pyyupsk/code-loadout.git"
+  },
   "publisher": "pyyupsk",
   "bin": {
     "code-loadout": "dist/code-loadout.js"
   },
   "files": [
     "dist/code-loadout.js",
-    "dist/extension.cjs"
+    "dist/extension.cjs",
+    "assets/icon.png",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "main": "./dist/extension.cjs",
@@ -22,7 +38,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint",
-    "package:extension": "bun run build && bun run build:extension && vsce package --no-dependencies --allow-missing-repository --out dist/code-loadout.vsix",
+    "package:extension": "bun run build && bun run build:extension && vsce package --no-dependencies --out dist/code-loadout.vsix",
     "prepare": "nit install",
     "test": "bun test",
     "test:extension": "bun run build:extension && bun build tests/vscode/extension.ts --target=node --format=cjs --external vscode --outfile=dist/extension-test.cjs && bun run tests/vscode/host.ts",
@@ -90,6 +106,7 @@
   "activationEvents": [
     "onStartupFinished"
   ],
+  "icon": "assets/icon.png",
   "engines": {
     "node": ">=24",
     "vscode": "^1.146.0"

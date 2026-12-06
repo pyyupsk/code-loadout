@@ -1,13 +1,9 @@
 import { ProgressLocation, window } from 'vscode';
 
 import { updateManagedProfileExtensions } from '@/config/user';
-import {
-  installProfileExtensions,
-  listProfileExtensions,
-  uninstallProfileExtensions,
-} from '@/vscode/cli';
+import { listProfileExtensions, uninstallProfileExtensions } from '@/vscode/cli';
 
-import { selectCodeLoadoutVsix } from './prepare';
+import { installManagedExtensions } from './install';
 
 type ProfileEdit = {
   name: string;
@@ -62,12 +58,6 @@ export async function editProfile(edit: ProfileEdit) {
     return;
   }
 
-  const vsix = add.includes(extensionId) ? await selectCodeLoadoutVsix() : undefined;
-
-  if (add.includes(extensionId) && !vsix) {
-    return;
-  }
-
   let updated = false;
 
   await window.withProgress(
@@ -82,10 +72,9 @@ export async function editProfile(edit: ProfileEdit) {
           );
         }
 
-        await installProfileExtensions(
-          name,
-          add.map((id) => (id === extensionId && vsix ? vsix : id)),
-        );
+        if (!(await installManagedExtensions(name, add, extensionId))) {
+          return;
+        }
 
         const installed = await requireProfile(name);
         requireExtensions(installed, expected);

@@ -336,7 +336,8 @@ async function verifyManageProfiles(target: string) {
 
   try {
     await commands.executeCommand('code-loadout.manageProfiles');
-    equal(existsSync(inventory), false);
+    equal(readFileSync(inventory, 'utf8'), '');
+    equal(vsix.mock.callCount(), 1);
     deepEqual(JSON.parse(readFileSync(config, 'utf8')).profiles, user.profiles);
 
     vsix.mock.mockImplementation(() =>
@@ -345,7 +346,7 @@ async function verifyManageProfiles(target: string) {
     await commands.executeCommand('code-loadout.manageProfiles');
     equal(
       readFileSync(inventory, 'utf8'),
-      'eamodio.gitlens\nms-python.python\npyyupsk.code-loadout\nms-python.debugpy\n',
+      'pyyupsk.code-loadout\neamodio.gitlens\nms-python.python\nms-python.debugpy\n',
     );
     deepEqual(JSON.parse(readFileSync(config, 'utf8')), {
       ...user,
@@ -413,6 +414,20 @@ async function verifyManageProfiles(target: string) {
     } finally {
       error.mock.restore();
     }
+
+    input.mock.mockImplementation(() => Promise.resolve('Store Python'));
+    picker.mock.mockImplementation(pickNewProfile as unknown as typeof window.showQuickPick);
+    confirm.mock.mockImplementation(
+      confirmNewProfile as unknown as typeof window.showInformationMessage,
+    );
+    const vsixCalls = vsix.mock.callCount();
+    await commands.executeCommand('code-loadout.manageProfiles');
+    equal(vsix.mock.callCount(), vsixCalls);
+    equal(readFileSync(join(dirname(inventory), 'profile-extensions.store'), 'utf8'), original);
+    deepEqual(JSON.parse(readFileSync(config, 'utf8')).profiles, [
+      ...user.profiles,
+      'Store Python',
+    ]);
   } finally {
     input.mock.restore();
     picker.mock.restore();
