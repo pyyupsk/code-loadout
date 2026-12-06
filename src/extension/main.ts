@@ -8,6 +8,7 @@ import { resolveProject } from '@/project/resolve';
 import { openProject } from '@/vscode/cli';
 
 import { chooseBaseExtensions } from './base';
+import { editProjectExtensions } from './edit-project';
 import { showStatusActions } from './status-actions';
 import { createLoadoutStatus } from './status-bar';
 
@@ -111,11 +112,15 @@ export function activate(context: ExtensionContext) {
     }
 
     try {
-      await openProject(
-        resolveProject(folder.fsPath, false, readUserConfig()),
-        'code',
-        '--reuse-window',
-      );
+      const user = readUserConfig();
+
+      if (user.profiles.length === 0) {
+        await commands.executeCommand('vscode.openFolder', folder, { forceReuseWindow: true });
+
+        return;
+      }
+
+      await openProject(resolveProject(folder.fsPath, false, user), 'code', '--reuse-window');
     } catch (error) {
       void window.showErrorMessage(error instanceof Error ? error.message : String(error));
     }
@@ -127,6 +132,22 @@ export function activate(context: ExtensionContext) {
   const manage = commands.registerCommand('code-loadout.manageProfiles', () =>
     manageProfiles(extensionId),
   );
+  const editProject = commands.registerCommand(
+    'code-loadout.editProjectExtensions',
+    async (target?: WorkspaceFolder) => {
+      const folder = await selectProjectFolder(target);
+
+      if (!folder) {
+        return;
+      }
+
+      try {
+        await editProjectExtensions(folder);
+      } catch (error) {
+        void window.showErrorMessage(error instanceof Error ? error.message : String(error));
+      }
+    },
+  );
   context.subscriptions.push(
     output,
     explain,
@@ -135,6 +156,7 @@ export function activate(context: ExtensionContext) {
     switchProject,
     statusActions,
     manage,
+    editProject,
     createLoadoutStatus(),
   );
 }

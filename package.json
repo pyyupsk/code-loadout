@@ -79,6 +79,11 @@
         "command": "code-loadout.manageProfiles",
         "title": "Manage Profiles",
         "category": "Code Loadout"
+      },
+      {
+        "command": "code-loadout.editProjectExtensions",
+        "title": "Edit Project Extensions",
+        "category": "Code Loadout"
       }
     ]
   },

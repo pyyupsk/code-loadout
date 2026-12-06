@@ -3,16 +3,12 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
-import { EXTENSION_ID, readConfig } from '@/config/read';
+import { readConfig } from '@/config/read';
 import type { readUserConfig } from '@/config/user';
 
+import { PROJECT_CONFIG_PATH, readProjectConfig } from './config';
 import { detectTooling } from './detect';
 
-export const PROJECT_CONFIG_PATH = '.vscode/extension-groups.json';
-const PROJECT_SCHEMA = z.strictObject({
-  version: z.literal(1),
-  groups: z.record(z.string().min(1), z.array(EXTENSION_ID)),
-});
 const PACKAGE_SCHEMA = z.object({
   scripts: z.record(z.string(), z.string()).default({}),
 });
@@ -28,9 +24,7 @@ export function resolveProject(
     throw new Error(`Expected a project folder: ${folder}`);
   }
 
-  const project = review
-    ? undefined
-    : readConfig(join(folder, PROJECT_CONFIG_PATH), PROJECT_SCHEMA);
+  const project = review ? undefined : readProjectConfig(folder);
   const detected =
     review || project
       ? undefined

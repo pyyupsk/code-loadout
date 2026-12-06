@@ -3,7 +3,8 @@ import { statSync } from 'node:fs';
 import { commands, Position, Uri, window, workspace, WorkspaceEdit } from 'vscode';
 
 import { readUserConfig } from '@/config/user';
-import { PROJECT_CONFIG_PATH, resolveProject } from '@/project/resolve';
+import { PROJECT_CONFIG_PATH } from '@/project/config';
+import { resolveProject } from '@/project/resolve';
 
 import { statusProjectFolder } from './status-bar';
 
@@ -51,6 +52,10 @@ export async function showStatusActions() {
     {
       label: 'Open Project Config',
       run: () => openProjectConfig(folder.uri),
+    },
+    {
+      label: 'Edit Project Extensions',
+      run: () => commands.executeCommand('code-loadout.editProjectExtensions', folder),
     },
     {
       label: 'Prepare Profile',

@@ -77,6 +77,7 @@ export async function run() {
   await verifySwitchProject(join(dirname(folder.uri.fsPath), 'Target with spaces'));
   await verifyStatusBar(folder.uri.fsPath);
   await verifyManageProfiles(join(dirname(folder.uri.fsPath), 'Target with spaces'));
+  await verifyEditProjectExtensions(folder.uri.fsPath);
 }
 
 async function verifyPrepareProfile() {
@@ -159,6 +160,28 @@ async function verifySwitchProject(target: string) {
     await commands.executeCommand(command);
     equal(readFileSync(request, 'utf8'), `Web Oxc\n${target}\n`);
     equal(error.mock.callCount(), 1);
+
+    const userConfig = join(config, 'config.json');
+    const previous = readFileSync(userConfig, 'utf8');
+    const execute = commands.executeCommand;
+    const open = mock.method(commands, 'executeCommand', (id: string, ...args: unknown[]) =>
+      id === 'vscode.openFolder' ? Promise.resolve(undefined) : execute(id, ...args),
+    );
+
+    try {
+      writeFileSync(userConfig, JSON.stringify({ ...JSON.parse(previous), profiles: [] }));
+      await execute(command);
+      const call = open.mock.calls.find(({ arguments: [id] }) => id === 'vscode.openFolder');
+      deepEqual(call?.arguments, [
+        'vscode.openFolder',
+        Uri.file(target),
+        { forceReuseWindow: true },
+      ]);
+      equal(error.mock.callCount(), 1);
+    } finally {
+      open.mock.restore();
+      writeFileSync(userConfig, previous);
+    }
   } finally {
     picker.mock.restore();
     error.mock.restore();
@@ -190,6 +213,8 @@ async function verifyStatusBar(folder: string) {
     equal(item.text, '$(layers) Loadout · 2');
     ok(String(item.tooltip).includes('Required extensions'));
     ok(String(item.tooltip).includes('tooling (1)'));
+    ok(String(item.tooltip).includes('Unavailable in this window'));
+    ok(String(item.tooltip).includes('oxc.oxc-vscode'));
     await verifyStatusActions(item.command, projectConfig);
 
     await setTimeout(750);
@@ -237,6 +262,7 @@ function pickConfig(items: readonly QuickPickItem[]) {
       'Explain Current Project',
       'Choose Base Extensions',
       'Open Project Config',
+      'Edit Project Extensions',
       'Prepare Profile',
       'Manage Profiles',
       'Switch Project',
@@ -274,6 +300,7 @@ async function verifyStatusActions(
       equal(draft?.uri.fsPath, file);
       deepEqual(JSON.parse(draft?.getText() ?? ''), { version: 1, groups: {} });
       equal(existsSync(file), false);
+      await commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
     } finally {
       renameSync(moved, file);
     }
@@ -481,4 +508,51 @@ function confirmRemoval(message: string, options?: { detail?: string }, action?:
   }
 
   return Promise.resolve(action);
+}
+
+function selectProjectExtensions(items: readonly QuickPickItem[], options: QuickPickOptions) {
+  if (options.canPickMany) {
+    ok(items.some(({ label, picked }) => label === 'oxc.oxc-vscode' && picked));
+    const python = items.find(({ label }) => label === 'ms-python.python');
+    ok(python);
+
+    return Promise.resolve([python]);
+  }
+
+  const group = items.find(({ label }) => label === 'oxc');
+  ok(group);
+
+  return Promise.resolve(group);
+}
+
+async function verifyEditProjectExtensions(folder: string) {
+  const file = join(folder, '.vscode', 'extension-groups.json');
+  const moved = `${file}.bak`;
+  const lintConfig = join(folder, '.oxlintrc.json');
+  renameSync(file, moved);
+  writeFileSync(lintConfig, '{}');
+  const picker = mock.method(window, 'showQuickPick', () => Promise.resolve(undefined));
+  const command = 'code-loadout.editProjectExtensions';
+
+  try {
+    await commands.executeCommand(command);
+    equal(existsSync(file), false);
+
+    picker.mock.mockImplementation(
+      selectProjectExtensions as unknown as typeof window.showQuickPick,
+    );
+    await commands.executeCommand(command);
+    deepEqual(JSON.parse(readFileSync(file, 'utf8')), {
+      version: 1,
+      groups: { oxc: ['ms-python.python'] },
+    });
+  } finally {
+    picker.mock.restore();
+    renameSync(moved, file);
+    rmSync(lintConfig);
+  }
+
+  console.log(
+    'Edit Project Extensions preselects detected extensions and saves only after selection.',
+  );
 }

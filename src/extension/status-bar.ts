@@ -1,10 +1,18 @@
 import { unwatchFile, watchFile } from 'node:fs';
 
-import { Disposable, RelativePattern, StatusBarAlignment, window, workspace } from 'vscode';
+import {
+  Disposable,
+  extensions,
+  RelativePattern,
+  StatusBarAlignment,
+  window,
+  workspace,
+} from 'vscode';
 
 import { defaultUserConfigPath, readUserConfig } from '@/config/user';
+import { PROJECT_CONFIG_PATH } from '@/project/config';
 import { TOOLING_CONFIG_FILES } from '@/project/detect';
-import { PROJECT_CONFIG_PATH, resolveProject } from '@/project/resolve';
+import { resolveProject } from '@/project/resolve';
 
 const PROJECT_FILES = [PROJECT_CONFIG_PATH, 'package.json', ...TOOLING_CONFIG_FILES];
 
@@ -46,9 +54,12 @@ export function createLoadoutStatus() {
 
     try {
       const project = resolveProject(folder.uri.fsPath, false, readUserConfig());
-      const count = project.baseExtensions.length + project.projectExtensions.length;
+      const required = [...project.baseExtensions, ...project.projectExtensions];
+      const available = new Set(extensions.all.map(({ id }) => id.toLowerCase()));
+      const unavailable = required.filter((id) => !available.has(id));
+      const count = required.length;
       const groups = Object.entries(project.extensionGroups).map(
-        ([name, extensions]) => `${name} (${new Set(extensions).size})`,
+        ([name, ids]) => `${name} (${new Set(ids).size})`,
       );
       item.text = `$(layers) Loadout · ${count}`;
       item.tooltip = [
@@ -56,6 +67,8 @@ export function createLoadoutStatus() {
         `Required extensions: ${count}`,
         `Base: ${project.baseExtensions.length}`,
         `Project additions: ${project.projectExtensions.length}`,
+        `Available in this window: ${count - unavailable.length}/${count}`,
+        `Unavailable in this window: ${unavailable.join(', ') || 'none'}`,
         `Groups: ${groups.join(', ') || 'none'}`,
         `Project source: ${project.source}`,
         `Base source: ${project.baseSource}`,
@@ -84,6 +97,7 @@ export function createLoadoutStatus() {
     item,
     new Disposable(() => unwatchFile(userConfig, refresh)),
     window.onDidChangeActiveTextEditor(refresh),
+    extensions.onDidChange(refresh),
     workspace.onDidChangeWorkspaceFolders(watchProjects),
     new Disposable(() => Disposable.from(...projectWatchers).dispose()),
   );

@@ -30,15 +30,18 @@ GitHub Actions also packages the VSIX as the `code-loadout-vsix` artifact. If yo
 
 1. Open a local project in VS Code.
 2. In the Command Palette, run **Code Loadout: Choose Base Extensions**. The picker lists extensions from the Default profile.
-3. Click **Loadout · N** in the status bar and choose **Open Project Config**. If no file exists, save the draft to use or edit the detected groups.
+3. Click **Loadout · N** in the status bar and choose **Edit Project Extensions**. Select a group or create one.
+4. Select extensions and press Enter to save. The picker lists extensions from the Default profile and keeps existing group entries available.
 
-Hover over the status item to see the base, project groups, and configuration source. The count is the number of required extensions.
+Hover over the status item to see which required extensions are available in the current window. The count shows the number of required extensions.
+
+Use **Open Project Config** to edit the JSON directly.
 
 ### Switch with profiles
 
 To open the project with its own extension set, choose **Prepare Profile** and name it. Review the list before installation.
 
-Choose **Switch Project** to select a folder in the current window. Code Loadout picks the first registered profile whose installed extensions match the required set. Close any other window for that folder before switching profiles.
+Choose **Switch Project** to select a folder in the current window. If you have no registered profiles, VS Code opens the folder and its usual extensions. If you have registered profiles, Code Loadout picks the first profile whose installed extensions match the required set. Close any other window for that folder before switching profiles.
 
 Use **Manage Profiles** to create a profile from a checklist, edit its extensions, or remove it from automatic selection. If the selected set includes a local copy of Code Loadout, select its VSIX when prompted. To delete a profile from VS Code, open the VS Code Profiles view.
 
