@@ -138,6 +138,12 @@ when prompted. If VS Code installs extra dependencies, confirm the final
 list to register the profile. Canceling that confirmation leaves the VS Code
 profile available for inspection.
 
+In **Manage Profiles → Edit Profile**, select a managed profile. Its current
+extensions are already selected, and Base extensions stay included. Review the
+list of additions and removals before applying changes. Code Loadout installs
+additions first. If you cancel a second prompt about extra dependencies, those
+additions stay installed and planned removals do not run.
+
 Run **Code Loadout: Switch Project** and select a local folder. Code Loadout
 requests a new VS Code window with the first configured profile that matches
 the selected project's loadout. Close any existing window for the target

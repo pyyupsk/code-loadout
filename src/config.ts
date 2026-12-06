@@ -125,6 +125,21 @@ export async function savePreparedProfile(profile: string, prepare: () => Promis
   });
 }
 
+export async function updateManagedProfileExtensions(
+  name: string,
+  update: (base: string[]) => Promise<void>,
+) {
+  await updateUserConfig(async (current) => {
+    if (!current.profiles.includes(name)) {
+      throw new Error(`Profile "${name}" is no longer managed by Code Loadout.`);
+    }
+
+    await update([...new Set(current.base)]);
+
+    return undefined;
+  });
+}
+
 export function resolveProject(
   path: string,
   review: boolean,

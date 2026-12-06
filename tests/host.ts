@@ -94,6 +94,19 @@ case "$1:$#" in
     printf '%s\\n' "$4" "$6" 'pyyupsk.code-loadout' 'ms-python.debugpy' > "$state.python"
     ;;
   --profile:4)
+    if test "$2" = 'Python'; then
+      case "$3:$4" in
+        --install-extension:editorconfig.editorconfig)
+          printf '%s\\n' "$4" >> "$state.python"
+          ;;
+        --uninstall-extension:ms-python.debugpy)
+          grep -Fx 'editorconfig.editorconfig' "$state.python" > /dev/null || exit 2
+          grep -Fvx "$4" "$state.python" > "$state.python.tmp" && mv "$state.python.tmp" "$state.python"
+          ;;
+        *) exit 2 ;;
+      esac
+      exit $?
+    fi
     test "$3" = '--install-extension' && test "$4" = 'oxc.oxc-vscode' || exit 2
     case "$2" in
       'Web Oxc') printf '%s\n' "$4" >> "$state" ;;

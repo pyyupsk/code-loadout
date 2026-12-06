@@ -13,12 +13,31 @@ function extraExtensions(installed: string[], expected: string[]) {
   }
 }
 
+export function isEditableProfileName(name: string) {
+  return Boolean(name) && !/^-|^default$/i.test(name) && !/[\r\n\0]/u.test(name);
+}
+
+export async function selectCodeLoadoutVsix() {
+  const [file] =
+    (await window.showOpenDialog({
+      title: 'Select the Code Loadout VSIX for this profile',
+      openLabel: 'Use VSIX',
+      filters: { 'VS Code Extension': ['vsix'] },
+    })) ?? [];
+
+  if (file && file.scheme !== 'file') {
+    throw new Error('Select a local Code Loadout VSIX file.');
+  }
+
+  return file?.fsPath;
+}
+
 export async function promptProfileName(title: string) {
   const entered = await window.showInputBox({
     title,
     prompt: 'Enter a name for the VS Code profile',
     validateInput: (value) =>
-      !value.trim() || /^-|^default$/i.test(value.trim()) || /[\r\n\0]/u.test(value)
+      !isEditableProfileName(value.trim())
         ? 'Enter a profile name other than Default. Start the name with a character other than a dash.'
         : undefined,
   });
@@ -40,22 +59,11 @@ export async function prepareNamedProfile(
   let localVsix: string | undefined;
 
   if (expected.includes(extensionId) && !installed?.includes(extensionId)) {
-    const [file] =
-      (await window.showOpenDialog({
-        title: 'Select the Code Loadout VSIX for this profile',
-        openLabel: 'Use VSIX',
-        filters: { 'VS Code Extension': ['vsix'] },
-      })) ?? [];
+    localVsix = await selectCodeLoadoutVsix();
 
-    if (!file) {
+    if (!localVsix) {
       return;
     }
-
-    if (file.scheme !== 'file') {
-      throw new Error('Select a local Code Loadout VSIX file.');
-    }
-
-    localVsix = file.fsPath;
   }
 
   const action = 'Prepare Profile';

@@ -325,6 +325,31 @@ async function verifyManageProfiles() {
       base,
       profiles: [...user.profiles, 'Python'],
     });
+
+    picker.mock.mockImplementation(pickEditProfile as unknown as typeof window.showQuickPick);
+    confirm.mock.mockImplementation(
+      reviewProfileEdit as unknown as typeof window.showInformationMessage,
+    );
+
+    const untouched = join(dirname(inventory), 'profile-extensions');
+    const original = readFileSync(inventory, 'utf8');
+    const otherProfile = readFileSync(untouched, 'utf8');
+
+    await commands.executeCommand('code-loadout.manageProfiles');
+    equal(readFileSync(inventory, 'utf8'), original);
+
+    confirm.mock.mockImplementation(
+      acceptProfileEdit as unknown as typeof window.showInformationMessage,
+    );
+    await commands.executeCommand('code-loadout.manageProfiles');
+    deepEqual(readFileSync(inventory, 'utf8').trim().split('\n').toSorted(), [
+      'eamodio.gitlens',
+      'editorconfig.editorconfig',
+      'ms-python.python',
+      'pyyupsk.code-loadout',
+    ]);
+    equal(readFileSync(untouched, 'utf8'), otherProfile);
+    deepEqual(JSON.parse(readFileSync(config, 'utf8')).profiles, [...user.profiles, 'Python']);
   } finally {
     input.mock.restore();
     picker.mock.restore();
@@ -333,7 +358,7 @@ async function verifyManageProfiles() {
     writeFileSync(config, before);
   }
 
-  console.log('Manage Profiles creates Python from Base and selections, with a local VSIX.');
+  console.log('Manage Profiles creates Python and scopes confirmed edits to that profile.');
 }
 
 function pickNewProfile(items: readonly (QuickPickItem | string)[], options: QuickPickOptions) {
@@ -363,4 +388,42 @@ function confirmNewProfile(message: string, options?: { detail?: string }, actio
   }
 
   return Promise.resolve(action);
+}
+
+function pickEditProfile(items: readonly (QuickPickItem | string)[], options: QuickPickOptions) {
+  if (!options.canPickMany) {
+    const chosen = items.includes('Edit Profile') ? 'Edit Profile' : 'Python';
+    ok(items.includes(chosen));
+
+    return Promise.resolve(chosen);
+  }
+
+  const extensions = items.filter((item): item is QuickPickItem => typeof item !== 'string');
+  const python = extensions.find(({ label }) => label === 'ms-python.python');
+  const debugpy = extensions.find(({ label }) => label === 'ms-python.debugpy');
+  ok(python?.picked);
+  ok(debugpy?.picked);
+  ok(!extensions.some(({ label }) => label === 'eamodio.gitlens'));
+
+  return Promise.resolve(
+    extensions.filter(
+      ({ label }) => label === 'ms-python.python' || label === 'editorconfig.editorconfig',
+    ),
+  );
+}
+
+function reviewProfileEdit(message: string, options?: { detail?: string }, action?: string) {
+  if (action) {
+    ok(message.includes('Python'));
+    ok(options?.detail?.includes('editorconfig.editorconfig'));
+    ok(options?.detail?.includes('ms-python.debugpy'));
+  }
+
+  return Promise.resolve(undefined);
+}
+
+async function acceptProfileEdit(message: string, options?: { detail?: string }, action?: string) {
+  await reviewProfileEdit(message, options, action);
+
+  return action;
 }

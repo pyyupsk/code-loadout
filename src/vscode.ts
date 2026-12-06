@@ -82,6 +82,16 @@ export async function installProfileExtensions(profile: string, extensions: stri
   }
 }
 
+export async function uninstallProfileExtensions(profile: string, extensions: string[]) {
+  if (extensions.length > 0) {
+    await runProfileCommand([
+      '--profile',
+      profile,
+      ...extensions.flatMap((id) => ['--uninstall-extension', id]),
+    ]);
+  }
+}
+
 export function runCode(code: string, args: string[]) {
   const result = spawnSync(code, args, { stdio: 'inherit' });
 
