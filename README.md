@@ -133,6 +133,9 @@ bun run changelog --to HEAD
 
 When you push a tag that matches `package.json`, GitHub Actions packages the checked-in changelog. It generates GitHub release notes with `changelogithub` and attaches the VSIX.
 
+The Marketplace job then publishes that same VSIX through [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing).
+The Publisher policy for `pyyupsk` trusts `pyyupsk/code-loadout` and `release.yml`. GitHub Actions requests the Marketplace token during the job.
+
 ## License
 
 [MIT License](LICENSE) © 2026 Pongsakorn Thipayanate.
