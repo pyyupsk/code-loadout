@@ -1,13 +1,43 @@
 #!/usr/bin/env node
+import { statSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-import { resolveProject } from './config';
-import { openProject } from './vscode';
+import { readUserConfig, resolveProject } from './config';
+import { openProject, runCode } from './vscode';
 
 const USAGE = [
   'Usage: code-loadout explain [--review] [--config <file>] [folder]',
+  '       code-loadout launch [--config <file>] [--code <executable>] -- [VS Code arguments]',
   '       code-loadout open [--review] [--config <file>] [--code <executable>] [folder]',
 ].join('\n');
+
+function requestOpen(project: ReturnType<typeof resolveProject>, code: string) {
+  const profile = openProject(project, code);
+  console.log(`Requested VS Code profile "${profile}" for ${project.folder}`);
+}
+
+function launch(args: string[], options: { code: string; config?: string; review: boolean }) {
+  const [folder] = args;
+
+  if (
+    args.length !== 1 ||
+    !folder ||
+    folder.startsWith('-') ||
+    !statSync(folder, { throwIfNoEntry: false })?.isDirectory()
+  ) {
+    return runCode(options.code, args);
+  }
+
+  const user = readUserConfig(options.config);
+
+  if (user.profiles.length === 0) {
+    return runCode(options.code, args);
+  }
+
+  requestOpen(resolveProject(folder, options.review, user), options.code);
+
+  return 0;
+}
 
 function main(args: string[]) {
   const { positionals, values } = parseArgs({
@@ -24,22 +54,25 @@ function main(args: string[]) {
   if (values.help || positionals.length === 0) {
     console.log(USAGE);
 
-    return;
+    return 0;
   }
 
   const [command, folder = '.'] = positionals;
+
+  if (command === 'launch') {
+    return launch(positionals.slice(1), values);
+  }
 
   if ((command !== 'explain' && command !== 'open') || positionals.length > 2) {
     throw new Error(USAGE);
   }
 
-  const project = resolveProject(folder, values);
+  const project = resolveProject(folder, values.review, readUserConfig(values.config));
 
   if (command === 'open') {
-    const profile = openProject(project, values.code);
-    console.log(`Requested VS Code profile "${profile}" for ${project.folder}`);
+    requestOpen(project, values.code);
 
-    return;
+    return 0;
   }
 
   const lines = [
@@ -61,10 +94,12 @@ function main(args: string[]) {
   }
 
   console.log(lines.join('\n'));
+
+  return 0;
 }
 
 try {
-  main(process.argv.slice(2));
+  process.exitCode = main(process.argv.slice(2));
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

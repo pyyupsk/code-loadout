@@ -60,35 +60,47 @@ function readConfig<Schema extends z.ZodType>(file: string, schema: Schema) {
   return result.data;
 }
 
-export function resolveProject(path: string, options: { review: boolean; config?: string }) {
+export function readUserConfig(config?: string) {
+  const userFile =
+    config === undefined
+      ? join(envPaths('code-loadout', { suffix: '' }).config, 'config.json')
+      : resolve(config);
+  const user = readConfig(userFile, USER_SCHEMA);
+
+  if (!user && config !== undefined) {
+    throw new Error(`User config not found: ${userFile}`);
+  }
+
+  return {
+    baseExtensions: [...new Set(user?.base)],
+    baseSource: user ? userFile : 'No user config; using an empty base',
+    profiles: [...new Set(user?.profiles)],
+  };
+}
+
+export function resolveProject(
+  path: string,
+  review: boolean,
+  user: ReturnType<typeof readUserConfig>,
+) {
   const folder = realpathSync(path);
 
   if (!statSync(folder).isDirectory()) {
     throw new Error(`Expected a project folder: ${folder}`);
   }
 
-  const userFile =
-    options.config === undefined
-      ? join(envPaths('code-loadout', { suffix: '' }).config, 'config.json')
-      : resolve(options.config);
-  const user = readConfig(userFile, USER_SCHEMA);
-
-  if (!user && options.config !== undefined) {
-    throw new Error(`User config not found: ${userFile}`);
-  }
-
-  const project = options.review
+  const project = review
     ? undefined
     : readConfig(join(folder, PROJECT_CONFIG_PATH), PROJECT_SCHEMA);
   const detected =
-    options.review || project
+    review || project
       ? undefined
       : detectTooling(
           folder,
           readConfig(join(folder, 'package.json'), PACKAGE_SCHEMA)?.scripts ?? {},
         );
   const extensionGroups = project?.groups ?? detected?.groups ?? {};
-  const base = new Set(user?.base);
+  const base = new Set(user.baseExtensions);
   const projectExtensions = new Set(
     Object.values(extensionGroups)
       .flat()
@@ -96,7 +108,7 @@ export function resolveProject(path: string, options: { review: boolean; config?
   );
   let source = `No ${PROJECT_CONFIG_PATH}; using the base`;
 
-  if (options.review) {
+  if (review) {
     source = 'Review mode; using the base';
   } else if (project) {
     source = PROJECT_CONFIG_PATH;
@@ -107,10 +119,8 @@ export function resolveProject(path: string, options: { review: boolean; config?
   return {
     folder,
     source,
-    baseSource: user ? userFile : 'No user config; using an empty base',
     groups: Object.keys(extensionGroups),
-    profiles: [...new Set(user?.profiles)],
-    baseExtensions: [...base],
+    ...user,
     projectExtensions: [...projectExtensions],
   };
 }

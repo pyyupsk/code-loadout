@@ -75,6 +75,29 @@ The CLI uses `code` from `PATH`. Pass `--code <executable>` to select another
 VS Code CLI. For a standalone CLI build, run `bun run build` and execute
 `node dist/code-loadout.js` with Node.js 24 or later.
 
+## Use `code .` from your shell
+
+Build and link the CLI locally:
+
+```sh
+bun run build
+bun link
+```
+
+With the Bun bin directory on your PATH, add this function to your Zsh
+or Bash config:
+
+```sh
+code() {
+  command code-loadout launch -- "$@"
+}
+```
+
+A single folder uses profile selection when your user config lists
+managed profiles. Other calls, including `code --diff`, `code --wait`,
+`code --profile` and individual files, pass through to VS Code.
+Use `command code .` to bypass the shell function for a call.
+
 ## Development
 
 Run `bun run check` for lint, format and type checks, or `bun run test` for CLI tests.

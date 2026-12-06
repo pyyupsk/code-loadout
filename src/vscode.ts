@@ -2,6 +2,16 @@ import { spawnSync } from 'node:child_process';
 
 import type { resolveProject } from './config';
 
+export function runCode(code: string, args: string[]) {
+  const result = spawnSync(code, args, { stdio: 'inherit' });
+
+  if (result.error) {
+    throw new Error(`Could not run ${code}: ${result.error.message}`);
+  }
+
+  return result.status ?? 1;
+}
+
 export function openProject(project: ReturnType<typeof resolveProject>, code: string) {
   if (project.profiles.length === 0) {
     throw new Error('Add existing VS Code profile names to "profiles" in your user config.');
@@ -47,15 +57,9 @@ export function openProject(project: ReturnType<typeof resolveProject>, code: st
       continue;
     }
 
-    const opened = spawnSync(code, ['--new-window', '--profile', profile, project.folder], {
-      stdio: 'inherit',
-    });
+    const status = runCode(code, ['--new-window', '--profile', profile, project.folder]);
 
-    if (opened.error) {
-      throw new Error(`Could not run ${code}: ${opened.error.message}`);
-    }
-
-    if (opened.status !== 0) {
+    if (status !== 0) {
       throw new Error(`VS Code could not open ${project.folder} with profile "${profile}".`);
     }
 
