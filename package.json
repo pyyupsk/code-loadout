@@ -1,13 +1,19 @@
 {
   "name": "code-loadout",
-  "module": "index.ts",
-  "type": "module",
   "private": true,
+  "type": "module",
+  "module": "index.ts",
   "scripts": {
-    "typecheck": "bun check"
+    "check": "bun run lint && bun run format:check && bun run typecheck",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint",
+    "typecheck": "bun check --no-script"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0"
   },
   "peerDependencies": {
     "typescript": "^7"
