@@ -1,3 +1,4 @@
 {
+  "$schema": "vscode://schemas/extensions",
   "recommendations": ["oxc.oxc-vscode"]
 }

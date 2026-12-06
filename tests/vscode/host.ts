@@ -12,7 +12,7 @@ const { values } = parseArgs({
     headless: { type: 'boolean', default: false },
   },
 });
-const root = resolve(import.meta.dir, '..');
+const root = resolve(import.meta.dir, '..', '..');
 const temp = mkdtempSync(join(tmpdir(), 'code-loadout-extension-'));
 const folder = join(temp, 'Project with spaces');
 const target = join(temp, 'Target with spaces');
@@ -145,7 +145,7 @@ esac
 
   const expected = execFileSync(
     process.execPath,
-    [join(root, 'src', 'cli.ts'), 'explain', folder],
+    [join(root, 'src', 'cli', 'main.ts'), 'explain', folder],
     {
       encoding: 'utf8',
       env: testsEnv,

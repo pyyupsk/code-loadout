@@ -2,7 +2,7 @@ import { execFile, spawnSync } from 'node:child_process';
 import { setTimeout } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
-import type { resolveProject } from './config';
+import type { resolveProject } from '@/project/resolve';
 
 const execFileAsync = promisify(execFile);
 

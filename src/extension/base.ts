@@ -1,7 +1,7 @@
 import { window } from 'vscode';
 
-import { readUserConfig, saveUserBase } from './config';
-import { listDefaultExtensions } from './vscode';
+import { readUserConfig, saveUserBase } from '@/config/user';
+import { listDefaultExtensions } from '@/vscode/cli';
 
 export async function chooseBaseExtensions() {
   try {

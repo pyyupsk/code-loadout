@@ -1,12 +1,13 @@
 import { ProgressLocation, window } from 'vscode';
 
-import { updateManagedProfileExtensions } from './config';
-import { selectCodeLoadoutVsix } from './profile';
+import { updateManagedProfileExtensions } from '@/config/user';
 import {
   installProfileExtensions,
   listProfileExtensions,
   uninstallProfileExtensions,
-} from './vscode';
+} from '@/vscode/cli';
+
+import { selectCodeLoadoutVsix } from './prepare';
 
 type ProfileEdit = {
   name: string;

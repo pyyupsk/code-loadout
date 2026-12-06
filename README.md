@@ -1,17 +1,50 @@
 # Code Loadout
 
-Open projects with a VS Code profile that matches their extensions.
+Choose the VS Code extensions you want for each project.
+
+[Install](#install) · [Usage](#usage) · [Configuration](#configuration) · [CLI](#cli)
+
+## Features
+
+- Choose a personal base of extensions for all projects.
+- Share extension groups with your team in a project configuration file.
+- Detect Oxc and Biome when a project has no groups file.
+- See required extensions in the status bar and open configuration from it.
+- Use VS Code profiles to switch between installed extension sets.
+
+## Install
+
+Use VS Code Desktop 1.146 or later. Make sure that the VS Code `code` command is on your `PATH`.
+
+Build the extension package from this repository with Bun and Node.js 24 or later.
+
+```sh
+bun install --frozen-lockfile
+bun run package:extension
+code --install-extension dist/code-loadout.vsix
+```
+
+GitHub Actions also packages the VSIX as the `code-loadout-vsix` artifact. If you download it, unzip it and install the extracted VSIX.
 
 ## Usage
 
-```sh
-bun install
-bun run code-loadout explain .
-bun run code-loadout explain --review .
-```
+1. Open a local project in VS Code.
+2. In the Command Palette, run **Code Loadout: Choose Base Extensions**. The picker lists extensions from the Default profile.
+3. Click **Loadout · N** in the status bar and choose **Open Project Config**. If no file exists, save the draft to use or edit the detected groups.
 
-Add `.vscode/extension-groups.json` to a project. Give each group a name
-and list its VS Code extension IDs so anyone can use the same project groups.
+Hover over the status item to see the base, project groups, and configuration source. The count is the number of required extensions.
+
+### Switch with profiles
+
+To open the project with its own extension set, choose **Prepare Profile** and name it. Review the list before installation.
+
+Choose **Switch Project** to select a folder in the current window. Code Loadout picks the first registered profile whose installed extensions match the required set. Close any other window for that folder before switching profiles.
+
+Use **Manage Profiles** to create a profile from a checklist, edit its extensions, or remove it from automatic selection. If the selected set includes a local copy of Code Loadout, select its VSIX when prompted. To delete a profile from VS Code, open the VS Code Profiles view.
+
+## Configuration
+
+Share groups in `.vscode/extension-groups.json`. Each group pairs a name with a list of VS Code extension IDs.
 
 ```json
 {
@@ -23,71 +56,23 @@ and list its VS Code extension IDs so anyone can use the same project groups.
 }
 ```
 
-## Personal base
+If the groups file is absent, Code Loadout reads Oxc or Biome configuration and tooling scripts in `package.json`. An explicit groups file takes priority, including an empty one. This configuration defines requirements. Profile commands apply them to installed extensions.
 
-On Linux, put extensions you want in every project in
-`~/.config/code-loadout/config.json` or
-`$XDG_CONFIG_HOME/code-loadout/config.json` if you set that variable.
-Pass `--config <file>` to use another file.
+On Linux, Code Loadout saves your base and registered profiles in `~/.config/code-loadout/config.json`. If `XDG_CONFIG_HOME` is set, it uses `$XDG_CONFIG_HOME/code-loadout/config.json`. Pass `--config <file>` to the CLI to use a different file.
 
-```json
-{
-  "version": 1,
-  "base": ["editorconfig.editorconfig"]
-}
-```
-
-A new user starts with an empty base. The project groups still work without
-a personal config. Review mode uses the personal base alone.
-
-When a project has no groups file, Code Loadout looks for Oxc and Biome
-config files and commands in its `package.json` lint, format, or check
-scripts. It reads the scripts without running them. An explicit groups
-file takes priority, including one with an empty `groups` object.
-
-## Open in VS Code
-
-Run **Code Loadout: Prepare Profile** in VS Code to set up a profile for the
-current project. For manual setup, create profiles in VS Code, install the
-extensions shown by `explain`, and add the profile names to your user config
-in the order you want to check them:
-
-```json
-{
-  "version": 1,
-  "base": ["editorconfig.editorconfig"],
-  "profiles": ["Review", "Astro"]
-}
-```
+## CLI
 
 ```sh
+bun run code-loadout explain .
+bun run code-loadout explain --review .
 bun run code-loadout open .
-bun run code-loadout open --review .
 ```
 
-`open` picks the first profile whose installed extensions exactly match
-the base and project extensions. It checks that the profile exists before
-opening the folder. Leave optional extensions in another profile.
+Use `--review` with `explain` or `open` to use only the base. Use `--code <executable>` with `open` or `launch` to select a VS Code executable.
 
-VS Code's CLI reports installed extensions. Keep the extensions enabled in
-the profiles you use here. If the folder is already open, close its window
-before running `open` with a different profile.
+To run the CLI with Node.js 24 or later, run `bun run build` and then `node dist/code-loadout.js --help`.
 
-The CLI uses `code` from `PATH`. Pass `--code <executable>` to select another
-VS Code CLI. For a standalone CLI build, run `bun run build` and execute
-`node dist/code-loadout.js` with Node.js 24 or later.
-
-## Use `code .` from your shell
-
-Build and link the CLI locally:
-
-```sh
-bun run build
-bun link
-```
-
-With the Bun bin directory on your PATH, add this function to your Zsh
-or Bash config:
+To route `code .` through Code Loadout, run `bun run build` and `bun link`. With Bun's bin directory on your `PATH`, add this function to your Zsh or Bash configuration.
 
 ```sh
 code() {
@@ -95,86 +80,14 @@ code() {
 }
 ```
 
-A single folder uses profile selection when your user config lists
-managed profiles. Other calls, including `code --diff`, `code --wait`,
-`code --profile` and individual files, pass through to VS Code.
-Use `command code .` to bypass the shell function for a call.
-
-## Code Loadout commands in VS Code
-
-The status bar shows the number of required extensions for the current local
-project. Hover over **Loadout · N** to see the project, config source, and counts.
-In a multi-root workspace, the status follows the active editor's folder and
-uses the first local folder when no editor identifies one.
-
-Click **Loadout · N** to explain the project, choose base extensions, open the
-project config, prepare or manage profiles, or switch projects. If the config file is
-missing, **Open Project Config** opens a draft with the detected groups. Save
-the draft to apply those groups to the project.
-
-Open this repository in VS Code and run **Run Extension** from the Run and
-Debug panel. In the Extension Development Host, open a local project and
-run **Code Loadout: Explain Current Project** from the Command Palette.
-The **Code Loadout** output channel shows the same report as the CLI.
-
-Run **Code Loadout: Choose Base Extensions** to edit your personal base.
-The picker lists extensions installed in the Default profile and includes
-your current base selections. It uses the VS Code `code` command on your
-PATH. Saving keeps your configured profile names. Press Escape to cancel.
-
-Run **Code Loadout: Prepare Profile** to preview the base and project extensions
-before making changes. Confirm to create the profile in an empty VS Code window
-or install missing extensions in an existing profile. Code Loadout saves the
-profile name only after the installed extensions match the preview. If an
-extension pack adds extra extensions, review the profile in VS Code before
-running Prepare Profile again.
-
-Run **Code Loadout: Manage Profiles** from the Command Palette or status bar
-to create a profile from any local window. Choose **New Profile**, name it,
-and select additional extensions from the Default profile. Base extensions
-are included automatically. Review the final list before creating the
-profile. If it includes Code Loadout, select the local Code Loadout VSIX
-when prompted. If VS Code installs extra dependencies, confirm the final
-list to register the profile. Canceling that confirmation leaves the VS Code
-profile available for inspection.
-
-In **Manage Profiles → Edit Profile**, select a managed profile. Its current
-extensions are already selected, and Base extensions stay included. Review the
-list of additions and removals before applying changes. Code Loadout installs
-additions first. If you cancel a second prompt about extra dependencies, those
-additions stay installed and planned removals do not run.
-
-In **Manage Profiles → Remove from Code Loadout**, select a profile to remove
-from automatic selection. You can still open it from VS Code's **Profiles**
-view. Use **Delete Profile** there if you also want to delete it from VS Code.
-
-Run **Code Loadout: Switch Project** and select a local folder. Code Loadout
-requests the active VS Code window with the first configured profile that
-matches the selected project's loadout. Close any other window for the target
-folder before switching to a different profile. If no profile matches, use
-**Prepare Profile** from that project to set one up.
-
-## Install the VS Code extension
-
-Download the VSIX from the **code-loadout-vsix** artifact in GitHub Actions,
-or build it with `bun install --frozen-lockfile` and
-`bun run package:extension`. Install it in VS Code with
-**Extensions: Install from VSIX...**, or from your terminal:
-
-```sh
-code --install-extension dist/code-loadout.vsix
-```
-
-If you downloaded the artifact, unzip it and pass the path to the extracted
-`code-loadout.vsix`.
+A single folder uses profile selection when you have registered profiles. Other arguments pass through to VS Code. Run `command code .` to bypass the function.
 
 ## Development
 
-Run `bun run check` for lint, format and type checks, or `bun run test` for CLI tests.
-Git hooks are installed by `bun install`. They check staged whitespace and validate commit messages.
-
-On Arch Linux, run the Extension Host smoke test with the installed VS Code:
+Run the **Run Extension** launch configuration in VS Code to open an Extension Development Host.
 
 ```sh
+bun run check
+bun run test
 bun run test:extension --code /usr/share/code/code --headless
 ```

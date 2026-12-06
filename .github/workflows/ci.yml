@@ -27,7 +27,7 @@ jobs:
       - name: Smoke test on Node.js 24
         shell: bash
         run: >-
-          node dist/code-loadout.js explain . | grep -Fx 'Project groups: tooling'
+          node dist/code-loadout.js explain . | grep -Fx 'Project groups: oxc'
 
       - name: Test the VS Code extension
         run: xvfb-run --auto-servernum bun run test:extension

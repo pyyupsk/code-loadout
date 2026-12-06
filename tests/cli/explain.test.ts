@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const fixtures: string[] = [];
-const cli = join(import.meta.dir, 'cli.ts');
+const cli = join(import.meta.dir, '..', '..', 'src', 'cli', 'main.ts');
 
 function project(config?: string) {
   const folder = mkdtempSync(join(tmpdir(), 'code-loadout project '));

@@ -15,17 +15,17 @@
   "type": "module",
   "main": "./dist/extension.cjs",
   "scripts": {
-    "build": "bun build src/cli.ts --target=node --format=esm --outfile=dist/code-loadout.js",
-    "build:extension": "bun build src/extension.ts --target=node --format=cjs --external vscode --outfile=dist/extension.cjs",
+    "build": "bun build src/cli/main.ts --target=node --format=esm --outfile=dist/code-loadout.js",
+    "build:extension": "bun build src/extension/main.ts --target=node --format=cjs --external vscode --outfile=dist/extension.cjs",
     "check": "bun run lint && bun run format:check && bun run typecheck",
-    "code-loadout": "bun run src/cli.ts",
+    "code-loadout": "bun run src/cli/main.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint",
     "package:extension": "bun run build && bun run build:extension && vsce package --no-dependencies --allow-missing-repository --out dist/code-loadout.vsix",
     "prepare": "nit install",
     "test": "bun test",
-    "test:extension": "bun run build:extension && bun build tests/extension.ts --target=node --format=cjs --external vscode --outfile=dist/extension-test.cjs && bun run tests/host.ts",
+    "test:extension": "bun run build:extension && bun build tests/vscode/extension.ts --target=node --format=cjs --external vscode --outfile=dist/extension-test.cjs && bun run tests/vscode/host.ts",
     "typecheck": "bun check --no-script"
   },
   "dependencies": {

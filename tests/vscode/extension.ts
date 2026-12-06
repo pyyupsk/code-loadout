@@ -14,7 +14,7 @@ import {
   workspace,
 } from 'vscode';
 
-import { createLoadoutStatus } from '../src/status-bar';
+import { createLoadoutStatus } from '@/extension/status-bar';
 
 function chooseGitLens(items: readonly QuickPickItem[], options: QuickPickOptions) {
   equal(options.canPickMany, true);

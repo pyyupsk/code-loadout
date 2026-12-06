@@ -2,13 +2,9 @@ import { unwatchFile, watchFile } from 'node:fs';
 
 import { Disposable, RelativePattern, StatusBarAlignment, window, workspace } from 'vscode';
 
-import {
-  defaultUserConfigPath,
-  PROJECT_CONFIG_PATH,
-  readUserConfig,
-  resolveProject,
-} from './config';
-import { TOOLING_CONFIG_FILES } from './detect';
+import { defaultUserConfigPath, readUserConfig } from '@/config/user';
+import { TOOLING_CONFIG_FILES } from '@/project/detect';
+import { PROJECT_CONFIG_PATH, resolveProject } from '@/project/resolve';
 
 const PROJECT_FILES = [PROJECT_CONFIG_PATH, 'package.json', ...TOOLING_CONFIG_FILES];
 

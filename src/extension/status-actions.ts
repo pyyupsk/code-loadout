@@ -2,7 +2,9 @@ import { statSync } from 'node:fs';
 
 import { commands, Position, Uri, window, workspace, WorkspaceEdit } from 'vscode';
 
-import { PROJECT_CONFIG_PATH, readUserConfig, resolveProject } from './config';
+import { readUserConfig } from '@/config/user';
+import { PROJECT_CONFIG_PATH, resolveProject } from '@/project/resolve';
+
 import { statusProjectFolder } from './status-bar';
 
 async function openProjectConfig(folder: Uri) {

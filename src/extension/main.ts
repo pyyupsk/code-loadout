@@ -1,13 +1,15 @@
 import { commands, type ExtensionContext, window, workspace, type WorkspaceFolder } from 'vscode';
 
+import { readUserConfig } from '@/config/user';
+import { manageProfiles } from '@/extension/profiles/manage';
+import { prepareProfile } from '@/extension/profiles/prepare';
+import { formatExplanation } from '@/project/explain';
+import { resolveProject } from '@/project/resolve';
+import { openProject } from '@/vscode/cli';
+
 import { chooseBaseExtensions } from './base';
-import { readUserConfig, resolveProject } from './config';
-import { formatExplanation } from './explain';
-import { manageProfiles } from './manage-profiles';
-import { prepareProfile } from './profile';
 import { showStatusActions } from './status-actions';
 import { createLoadoutStatus } from './status-bar';
-import { openProject } from './vscode';
 
 async function selectProjectFolder(target?: WorkspaceFolder) {
   const folders = workspace.workspaceFolders ?? [];

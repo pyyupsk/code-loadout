@@ -1,4 +1,4 @@
-import type { resolveProject } from './config';
+import type { resolveProject } from '@/project/resolve';
 
 export function formatExplanation(project: ReturnType<typeof resolveProject>) {
   const lines = [

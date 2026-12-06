@@ -1,9 +1,10 @@
 import { window } from 'vscode';
 
-import { readUserConfig, removeManagedProfile } from './config';
-import { editProfile } from './edit-profile';
-import { isEditableProfileName, prepareNamedProfile, promptProfileName } from './profile';
-import { listDefaultExtensions, listProfileExtensions } from './vscode';
+import { readUserConfig, removeManagedProfile } from '@/config/user';
+import { listDefaultExtensions, listProfileExtensions } from '@/vscode/cli';
+
+import { editProfile } from './edit';
+import { isEditableProfileName, prepareNamedProfile, promptProfileName } from './prepare';
 
 async function removeProfile(profiles: string[]) {
   const action = 'Remove from Code Loadout';

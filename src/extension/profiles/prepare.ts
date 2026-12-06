@@ -1,7 +1,8 @@
 import { ProgressLocation, window } from 'vscode';
 
-import { type resolveProject, savePreparedProfile } from './config';
-import { createProfile, installProfileExtensions, listProfileExtensions } from './vscode';
+import { savePreparedProfile } from '@/config/user';
+import type { resolveProject } from '@/project/resolve';
+import { createProfile, installProfileExtensions, listProfileExtensions } from '@/vscode/cli';
 
 function extraExtensions(installed: string[], expected: string[]) {
   const extra = installed.filter((id) => !expected.includes(id));

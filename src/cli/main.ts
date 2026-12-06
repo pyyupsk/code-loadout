@@ -2,9 +2,10 @@
 import { statSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-import { readUserConfig, resolveProject } from './config';
-import { formatExplanation } from './explain';
-import { openProject, runCode } from './vscode';
+import { readUserConfig } from '@/config/user';
+import { formatExplanation } from '@/project/explain';
+import { resolveProject } from '@/project/resolve';
+import { openProject, runCode } from '@/vscode/cli';
 
 const USAGE = [
   'Usage: code-loadout explain [--review] [--config <file>] [folder]',
