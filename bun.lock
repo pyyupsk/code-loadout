@@ -7,6 +7,7 @@
       "devDependencies": {
         "@commitlint/cli": "^21.3.0",
         "@commitlint/config-conventional": "^21.3.0",
+        "@commitlint/types": "^21.3.0",
         "@pyyupsk/nit": "^0.4.0",
         "@types/bun": "latest",
         "oxfmt": "^0.81.0",

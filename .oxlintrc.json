@@ -1,11 +1,49 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc"],
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
+  "jsPlugins": ["./tools/oxlint/single-dash-filename.js", "./tools/oxlint/spacing.js"],
   "categories": {
-    "correctness": "error"
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "warn"
   },
-  "rules": {},
   "env": {
-    "builtin": true
-  }
+    "builtin": true,
+    "es2024": true
+  },
+  "rules": {
+    "spacing/padding": "error",
+    "curly": ["error", "all"],
+    "eqeqeq": "error",
+    "import/first": "error",
+    "import/no-cycle": "error",
+    "import/no-duplicates": "error",
+    "import/no-self-import": "error",
+    "no-eval": "error",
+    "no-nested-ternary": "error",
+    "no-param-reassign": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "prefer-template": "error",
+    "promise/no-return-wrap": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "import/newline-after-import": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "filename/single-dash": "error",
+        "import/no-default-export": "error",
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": ["../*"]
+          }
+        ]
+      }
+    }
+  ]
 }

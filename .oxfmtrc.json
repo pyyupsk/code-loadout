@@ -4,5 +4,8 @@
   "singleQuote": true,
   "sortPackageJson": {
     "sortScripts": true
+  },
+  "sortImports": {
+    "internalPattern": ["@/"]
   }
 }
