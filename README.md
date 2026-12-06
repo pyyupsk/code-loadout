@@ -105,6 +105,11 @@ Debug panel. In the Extension Development Host, open a local project and
 run **Code Loadout: Explain Current Project** from the Command Palette.
 The **Code Loadout** output channel shows the same report as the CLI.
 
+Run **Code Loadout: Choose Base Extensions** to edit your personal base.
+The picker lists extensions installed in the Default profile and includes
+your current base selections. It uses the VS Code `code` command on your
+PATH. Saving keeps your configured profile names. Press Escape to cancel.
+
 ## Development
 
 Run `bun run check` for lint, format and type checks, or `bun run test` for CLI tests.

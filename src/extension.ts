@@ -1,5 +1,6 @@
 import { commands, type ExtensionContext, window, workspace } from 'vscode';
 
+import { chooseBaseExtensions } from './base';
 import { readUserConfig, resolveProject } from './config';
 import { formatExplanation } from './explain';
 
@@ -44,5 +45,9 @@ export function activate(context: ExtensionContext) {
     }
   });
 
-  context.subscriptions.push(output, explain);
+  const chooseBase = commands.registerCommand(
+    'code-loadout.chooseBaseExtensions',
+    chooseBaseExtensions,
+  );
+  context.subscriptions.push(output, explain, chooseBase);
 }

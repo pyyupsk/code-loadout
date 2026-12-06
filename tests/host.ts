@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { runTests } from '@vscode/test-electron';
@@ -17,15 +17,26 @@ const temp = mkdtempSync(join(tmpdir(), 'code-loadout-extension-'));
 const folder = join(temp, 'Project with spaces');
 const configHome = join(temp, 'config');
 const userConfig = join(configHome, 'code-loadout');
+const bin = join(temp, 'bin');
 const testsEnv = {
   ELECTRON_RUN_AS_NODE: undefined,
   LD_LIBRARY_PATH: undefined,
+  PATH: [bin, Bun.env.PATH].join(delimiter),
   VSCODE_IPC_HOOK_CLI: undefined,
   XDG_CONFIG_HOME: configHome,
 };
 
 try {
   mkdirSync(join(folder, '.vscode'), { recursive: true });
+  mkdirSync(bin);
+  writeFileSync(
+    join(bin, 'code'),
+    `#!/bin/sh
+test "$#" -eq 1 && test "$1" = "--list-extensions" || exit 2
+printf '%s\n' 'editorconfig.editorconfig' 'eamodio.gitlens'
+`,
+    { mode: 0o755 },
+  );
   mkdirSync(userConfig, { recursive: true });
   mkdirSync(join(temp, 'user', 'User'), { recursive: true });
   writeFileSync(
@@ -43,7 +54,11 @@ try {
   );
   writeFileSync(
     join(userConfig, 'config.json'),
-    JSON.stringify({ version: 1, base: ['editorconfig.editorconfig'] }),
+    JSON.stringify({
+      version: 1,
+      base: ['editorconfig.editorconfig'],
+      profiles: ['Review', 'Astro'],
+    }),
   );
 
   const expected = execFileSync(

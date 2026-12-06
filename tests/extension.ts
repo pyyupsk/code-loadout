@@ -1,8 +1,55 @@
-import { equal, ok } from 'node:assert/strict';
+import { deepEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { mock } from 'node:test';
 
-import { commands, workspace } from 'vscode';
+import envPaths from 'env-paths';
+import { commands, type QuickPickItem, type QuickPickOptions, window, workspace } from 'vscode';
+
+function chooseGitLens(items: readonly QuickPickItem[], options: QuickPickOptions) {
+  equal(options.canPickMany, true);
+  deepEqual(
+    items.map(({ label, picked }) => ({ label, picked })),
+    [
+      { label: 'eamodio.gitlens', picked: false },
+      { label: 'editorconfig.editorconfig', picked: true },
+    ],
+  );
+  const chosen = items.find(({ label }) => label === 'eamodio.gitlens');
+  ok(chosen);
+
+  return Promise.resolve([chosen]);
+}
+
+async function verifyBasePicker() {
+  const config = join(envPaths('code-loadout', { suffix: '' }).config, 'config.json');
+  const picker = mock.method(
+    window,
+    'showQuickPick',
+    chooseGitLens as unknown as typeof window.showQuickPick,
+  );
+
+  try {
+    await commands.executeCommand('code-loadout.chooseBaseExtensions');
+    const saved = readFileSync(config, 'utf8');
+    deepEqual(JSON.parse(saved), {
+      version: 1,
+      base: ['eamodio.gitlens'],
+      profiles: ['Review', 'Astro'],
+    });
+
+    const updated = await commands.executeCommand<string>('code-loadout.explainCurrentProject');
+    ok(updated?.includes('Base extensions (1):\n  eamodio.gitlens'));
+
+    picker.mock.mockImplementation(() => Promise.resolve(undefined));
+    await commands.executeCommand('code-loadout.chooseBaseExtensions');
+    equal(readFileSync(config, 'utf8'), saved);
+  } finally {
+    picker.mock.restore();
+  }
+
+  console.log('Choose Base Extensions updates the base, preserves profiles, and cancels safely.');
+}
 
 export async function run() {
   const [folder] = workspace.workspaceFolders ?? [];
@@ -13,4 +60,6 @@ export async function run() {
 
   equal(actual, expected);
   console.log('Explain Current Project matches the CLI output.');
+
+  await verifyBasePicker();
 }

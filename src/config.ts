@@ -1,7 +1,9 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 
 import envPaths from 'env-paths';
+import writeFileAtomic from 'write-file-atomic';
 import { z } from 'zod';
 
 import { detectTooling } from './detect';
@@ -60,11 +62,12 @@ function readConfig<Schema extends z.ZodType>(file: string, schema: Schema) {
   return result.data;
 }
 
+function defaultUserConfigPath() {
+  return join(envPaths('code-loadout', { suffix: '' }).config, 'config.json');
+}
+
 export function readUserConfig(config?: string) {
-  const userFile =
-    config === undefined
-      ? join(envPaths('code-loadout', { suffix: '' }).config, 'config.json')
-      : resolve(config);
+  const userFile = config === undefined ? defaultUserConfigPath() : resolve(config);
   const user = readConfig(userFile, USER_SCHEMA);
 
   if (!user && config !== undefined) {
@@ -76,6 +79,15 @@ export function readUserConfig(config?: string) {
     baseSource: user ? userFile : 'No user config; using an empty base',
     profiles: [...new Set(user?.profiles)],
   };
+}
+
+export async function saveUserBase(base: string[]) {
+  const file = defaultUserConfigPath();
+  const current = readConfig(file, USER_SCHEMA);
+  const updated = USER_SCHEMA.parse({ version: 1, base, profiles: current?.profiles });
+
+  await mkdir(dirname(file), { recursive: true });
+  await writeFileAtomic(file, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
 }
 
 export function resolveProject(

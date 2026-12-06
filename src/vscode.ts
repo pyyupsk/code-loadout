@@ -1,6 +1,26 @@
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import { promisify } from 'node:util';
 
 import type { resolveProject } from './config';
+
+const execFileAsync = promisify(execFile);
+
+function extensionIds(output: string) {
+  return [
+    ...new Set(
+      output
+        .split(/\r?\n/)
+        .map((line) => line.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+export async function listDefaultExtensions() {
+  const { stdout } = await execFileAsync('code', ['--list-extensions']);
+
+  return extensionIds(stdout);
+}
 
 export function runCode(code: string, args: string[]) {
   const result = spawnSync(code, args, { stdio: 'inherit' });
@@ -36,12 +56,7 @@ export function openProject(project: ReturnType<typeof resolveProject>, code: st
       continue;
     }
 
-    const installed = new Set(
-      result.stdout
-        .split(/\r?\n/)
-        .map((line) => line.trim().toLowerCase())
-        .filter(Boolean),
-    );
+    const installed = new Set(extensionIds(result.stdout));
     const missing = [...expected].filter((id) => !installed.has(id));
     const extra = [...installed].filter((id) => !expected.has(id));
 
