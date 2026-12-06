@@ -47,8 +47,10 @@ file takes priority, including one with an empty `groups` object.
 
 ## Open in VS Code
 
-Create profiles in VS Code and install the extensions shown by `explain`.
-Add the profile names to your user config in the order you want to check them:
+Run **Code Loadout: Prepare Profile** in VS Code to set up a profile for the
+current project. For manual setup, create profiles in VS Code, install the
+extensions shown by `explain`, and add the profile names to your user config
+in the order you want to check them:
 
 ```json
 {
@@ -98,7 +100,7 @@ managed profiles. Other calls, including `code --diff`, `code --wait`,
 `code --profile` and individual files, pass through to VS Code.
 Use `command code .` to bypass the shell function for a call.
 
-## Explain inside VS Code
+## Code Loadout commands in VS Code
 
 Open this repository in VS Code and run **Run Extension** from the Run and
 Debug panel. In the Extension Development Host, open a local project and
@@ -109,6 +111,13 @@ Run **Code Loadout: Choose Base Extensions** to edit your personal base.
 The picker lists extensions installed in the Default profile and includes
 your current base selections. It uses the VS Code `code` command on your
 PATH. Saving keeps your configured profile names. Press Escape to cancel.
+
+Run **Code Loadout: Prepare Profile** to preview the base and project extensions
+before making changes. Confirm to create the profile in an empty VS Code window
+or install missing extensions in an existing profile. Code Loadout saves the
+profile name only after the installed extensions match the preview. If an
+extension pack adds extra extensions, review the profile in VS Code before
+running Prepare Profile again.
 
 ## Development
 

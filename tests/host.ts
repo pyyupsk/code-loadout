@@ -32,8 +32,49 @@ try {
   writeFileSync(
     join(bin, 'code'),
     `#!/bin/sh
-test "$#" -eq 1 && test "$1" = "--list-extensions" || exit 2
-printf '%s\n' 'editorconfig.editorconfig' 'eamodio.gitlens'
+state="$XDG_CONFIG_HOME/profile-extensions"
+case "$1:$#" in
+  --list-extensions:1)
+    printf '%s\n' 'editorconfig.editorconfig' 'eamodio.gitlens'
+    ;;
+  --list-extensions:3)
+    test "$2" = '--profile' || exit 2
+    case "$3" in
+      'Web Oxc')
+        if test -f "$state"; then
+          cat "$state"
+        else
+          printf "Profile '%s' not found.\n" "$3" >&2
+          exit 1
+        fi
+        ;;
+      'Adds extras')
+        if test -f "$state.extra"; then
+          printf '%s\n' 'eamodio.gitlens' 'oxc.oxc-vscode' 'other.extension'
+        else
+          printf '%s\n' 'eamodio.gitlens'
+        fi
+        ;;
+      'Has extras') printf '%s\n' 'other.extension' ;;
+      *) exit 2 ;;
+    esac
+    ;;
+  --new-window:3)
+    test "$2" = '--profile' && test "$3" = 'Web Oxc' || exit 2
+    test ! -e "$state" || exit 2
+    # Simulate a profile that already has one extension after creation.
+    printf '%s\n' 'eamodio.gitlens' > "$state"
+    ;;
+  --profile:4)
+    test "$3" = '--install-extension' && test "$4" = 'oxc.oxc-vscode' || exit 2
+    case "$2" in
+      'Web Oxc') printf '%s\n' "$4" >> "$state" ;;
+      'Adds extras') touch "$state.extra" ;;
+      *) exit 2 ;;
+    esac
+    ;;
+  *) exit 2 ;;
+esac
 `,
     { mode: 0o755 },
   );

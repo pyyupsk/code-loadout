@@ -1,6 +1,6 @@
 import { deepEqual, equal, ok } from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { mock } from 'node:test';
 
 import envPaths from 'env-paths';
@@ -62,4 +62,65 @@ export async function run() {
   console.log('Explain Current Project matches the CLI output.');
 
   await verifyBasePicker();
+  await verifyPrepareProfile();
+}
+
+async function verifyPrepareProfile() {
+  const config = join(envPaths('code-loadout', { suffix: '' }).config, 'config.json');
+  const before = readFileSync(config, 'utf8');
+  const input = mock.method(window, 'showInputBox', () => Promise.resolve('Web Oxc'));
+  const confirm = mock.method(window, 'showInformationMessage', () => Promise.resolve(undefined));
+  const error = mock.method(window, 'showErrorMessage', () => Promise.resolve(undefined));
+  const command = 'code-loadout.prepareProfile';
+  const inventory = join(dirname(dirname(config)), 'profile-extensions');
+
+  try {
+    await commands.executeCommand(command);
+    equal(readFileSync(config, 'utf8'), before);
+    equal(existsSync(inventory), false);
+
+    confirm.mock.mockImplementation((...args: unknown[]) => {
+      if (typeof args[2] === 'string') {
+        const { detail } = args[1] as { detail: string };
+        ok(detail.includes('eamodio.gitlens'));
+        ok(detail.includes('oxc.oxc-vscode'));
+
+        return Promise.resolve(args[2]);
+      }
+
+      return Promise.resolve(undefined);
+    });
+    await commands.executeCommand(command);
+    deepEqual(JSON.parse(readFileSync(config, 'utf8')), {
+      version: 1,
+      base: ['eamodio.gitlens'],
+      profiles: ['Review', 'Astro', 'Web Oxc'],
+    });
+    equal(readFileSync(inventory, 'utf8'), 'eamodio.gitlens\noxc.oxc-vscode\n');
+    const saved = readFileSync(config, 'utf8');
+
+    await commands.executeCommand(command);
+    equal(readFileSync(config, 'utf8'), saved);
+    equal(error.mock.callCount(), 0);
+
+    input.mock.mockImplementation(() => Promise.resolve('Has extras'));
+    await commands.executeCommand(command);
+    equal(readFileSync(config, 'utf8'), saved);
+    equal(error.mock.callCount(), 1);
+    ok(String(error.mock.calls[0]?.arguments[0]).includes('other.extension'));
+
+    input.mock.mockImplementation(() => Promise.resolve('Adds extras'));
+    await commands.executeCommand(command);
+    equal(readFileSync(config, 'utf8'), saved);
+    equal(existsSync(`${inventory}.extra`), true);
+    ok(String(error.mock.calls[1]?.arguments[0]).includes('other.extension'));
+  } finally {
+    input.mock.restore();
+    confirm.mock.restore();
+    error.mock.restore();
+  }
+
+  console.log(
+    'Prepare Profile confirms the loadout, saves the verified profile, and rejects extra extensions.',
+  );
 }

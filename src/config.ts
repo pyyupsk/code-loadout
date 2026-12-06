@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 import envPaths from 'env-paths';
+import { lock } from 'proper-lockfile';
 import writeFileAtomic from 'write-file-atomic';
 import { z } from 'zod';
 
@@ -81,13 +82,36 @@ export function readUserConfig(config?: string) {
   };
 }
 
-export async function saveUserBase(base: string[]) {
+async function updateUserConfig(
+  update: (current: z.infer<typeof USER_SCHEMA>) => Promise<z.infer<typeof USER_SCHEMA>>,
+) {
   const file = defaultUserConfigPath();
-  const current = readConfig(file, USER_SCHEMA);
-  const updated = USER_SCHEMA.parse({ version: 1, base, profiles: current?.profiles });
-
   await mkdir(dirname(file), { recursive: true });
-  await writeFileAtomic(file, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
+
+  const release = await lock(file, {
+    realpath: false,
+    retries: { retries: 5, minTimeout: 100, maxTimeout: 500 },
+  });
+
+  try {
+    const current = readConfig(file, USER_SCHEMA) ?? { version: 1, base: [], profiles: [] };
+    const updated = USER_SCHEMA.parse(await update(current));
+    await writeFileAtomic(file, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
+  } finally {
+    await release();
+  }
+}
+
+export async function saveUserBase(base: string[]) {
+  await updateUserConfig(async (current) => ({ ...current, base }));
+}
+
+export async function savePreparedProfile(profile: string, prepare: () => Promise<void>) {
+  await updateUserConfig(async (current) => {
+    await prepare();
+
+    return { ...current, profiles: [...new Set([...current.profiles, profile])] };
+  });
 }
 
 export function resolveProject(

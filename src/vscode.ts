@@ -1,4 +1,5 @@
 import { execFile, spawnSync } from 'node:child_process';
+import { setTimeout } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
 import type { resolveProject } from './config';
@@ -20,6 +21,65 @@ export async function listDefaultExtensions() {
   const { stdout } = await execFileAsync('code', ['--list-extensions']);
 
   return extensionIds(stdout);
+}
+
+async function runProfileCommand(args: string[]) {
+  return execFileAsync('code', args, { timeout: 120_000 });
+}
+
+export async function listProfileExtensions(profile: string) {
+  try {
+    const { stdout } = await runProfileCommand(['--list-extensions', '--profile', profile]);
+
+    return extensionIds(stdout);
+  } catch (error) {
+    const message = `Profile '${profile}' not found.`;
+
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      error.code === 1 &&
+      ['stderr' in error && error.stderr, 'stdout' in error && error.stdout].some(
+        (output) =>
+          typeof output === 'string' &&
+          output
+            .split(/\r?\n/)
+            .some((line) => line.trim() === message || line.trim() === `Error: ${message}`),
+      )
+    ) {
+      return undefined;
+    }
+
+    throw error;
+  }
+}
+
+export async function createProfile(profile: string) {
+  await runProfileCommand(['--new-window', '--profile', profile]);
+
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- VS Code persists the profile asynchronously.
+    const installed = await listProfileExtensions(profile);
+
+    if (installed) {
+      return installed;
+    }
+
+    // oxlint-disable-next-line no-await-in-loop -- Delay the next profile lookup.
+    await setTimeout(250);
+  }
+
+  throw new Error(`VS Code did not create profile "${profile}" in time.`);
+}
+
+export async function installProfileExtensions(profile: string, extensions: string[]) {
+  if (extensions.length > 0) {
+    await runProfileCommand([
+      '--profile',
+      profile,
+      ...extensions.flatMap((id) => ['--install-extension', id]),
+    ]);
+  }
 }
 
 export function runCode(code: string, args: string[]) {

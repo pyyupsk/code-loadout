@@ -3,32 +3,43 @@ import { commands, type ExtensionContext, window, workspace } from 'vscode';
 import { chooseBaseExtensions } from './base';
 import { readUserConfig, resolveProject } from './config';
 import { formatExplanation } from './explain';
+import { prepareProfile } from './profile';
+
+async function selectProjectFolder() {
+  const folders = workspace.workspaceFolders ?? [];
+
+  if (folders.length === 0) {
+    void window.showInformationMessage('Open a project folder to use Code Loadout.');
+
+    return;
+  }
+
+  const activeDocument = window.activeTextEditor?.document;
+  const activeFolder = activeDocument
+    ? workspace.getWorkspaceFolder(activeDocument.uri)
+    : undefined;
+  const folder =
+    activeFolder ?? (folders.length === 1 ? folders[0] : await window.showWorkspaceFolderPick());
+
+  if (!folder) {
+    return;
+  }
+
+  if (folder.uri.scheme !== 'file') {
+    void window.showInformationMessage('Code Loadout supports local project folders.');
+
+    return;
+  }
+
+  return folder;
+}
 
 export function activate(context: ExtensionContext) {
   const output = window.createOutputChannel('Code Loadout');
   const explain = commands.registerCommand('code-loadout.explainCurrentProject', async () => {
-    const folders = workspace.workspaceFolders ?? [];
-
-    if (folders.length === 0) {
-      void window.showInformationMessage('Open a project folder to explain its loadout.');
-
-      return;
-    }
-
-    const activeDocument = window.activeTextEditor?.document;
-    const activeFolder = activeDocument
-      ? workspace.getWorkspaceFolder(activeDocument.uri)
-      : undefined;
-    const folder =
-      activeFolder ?? (folders.length === 1 ? folders[0] : await window.showWorkspaceFolderPick());
+    const folder = await selectProjectFolder();
 
     if (!folder) {
-      return;
-    }
-
-    if (folder.uri.scheme !== 'file') {
-      void window.showInformationMessage('Code Loadout supports local project folders.');
-
       return;
     }
 
@@ -49,5 +60,18 @@ export function activate(context: ExtensionContext) {
     'code-loadout.chooseBaseExtensions',
     chooseBaseExtensions,
   );
-  context.subscriptions.push(output, explain, chooseBase);
+  const prepare = commands.registerCommand('code-loadout.prepareProfile', async () => {
+    const folder = await selectProjectFolder();
+
+    if (!folder) {
+      return;
+    }
+
+    try {
+      await prepareProfile(resolveProject(folder.uri.fsPath, false, readUserConfig()));
+    } catch (error) {
+      void window.showErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  });
+  context.subscriptions.push(output, explain, chooseBase, prepare);
 }
