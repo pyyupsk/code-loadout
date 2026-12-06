@@ -63,6 +63,11 @@
         "command": "code-loadout.prepareProfile",
         "title": "Prepare Profile",
         "category": "Code Loadout"
+      },
+      {
+        "command": "code-loadout.switchProject",
+        "title": "Switch Project",
+        "category": "Code Loadout"
       }
     ]
   },

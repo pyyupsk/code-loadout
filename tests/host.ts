@@ -15,6 +15,7 @@ const { values } = parseArgs({
 const root = resolve(import.meta.dir, '..');
 const temp = mkdtempSync(join(tmpdir(), 'code-loadout-extension-'));
 const folder = join(temp, 'Project with spaces');
+const target = join(temp, 'Target with spaces');
 const configHome = join(temp, 'config');
 const userConfig = join(configHome, 'code-loadout');
 const bin = join(temp, 'bin');
@@ -29,6 +30,7 @@ const testsEnv = {
 try {
   mkdirSync(join(folder, '.vscode'), { recursive: true });
   mkdirSync(bin);
+  mkdirSync(join(target, '.vscode'), { recursive: true });
   writeFileSync(
     join(bin, 'code'),
     `#!/bin/sh
@@ -40,6 +42,7 @@ case "$1:$#" in
   --list-extensions:3)
     test "$2" = '--profile' || exit 2
     case "$3" in
+      'Review'|'Astro') printf '%s\\n' 'editorconfig.editorconfig' ;;
       'Web Oxc')
         if test -f "$state"; then
           cat "$state"
@@ -58,6 +61,10 @@ case "$1:$#" in
       'Has extras') printf '%s\n' 'other.extension' ;;
       *) exit 2 ;;
     esac
+    ;;
+  --new-window:4)
+    test "$2" = '--profile' && test "$3" = 'Web Oxc' || exit 2
+    printf '%s\\n' "$3" "$4" > "$XDG_CONFIG_HOME/open-request"
     ;;
   --new-window:3)
     test "$2" = '--profile' && test "$3" = 'Web Oxc' || exit 2
@@ -89,10 +96,9 @@ esac
       'workbench.startupEditor': 'none',
     }),
   );
-  writeFileSync(
-    join(folder, '.vscode', 'extension-groups.json'),
-    JSON.stringify({ version: 1, groups: { tooling: ['oxc.oxc-vscode'] } }),
-  );
+  const groups = JSON.stringify({ version: 1, groups: { tooling: ['oxc.oxc-vscode'] } });
+  writeFileSync(join(folder, '.vscode', 'extension-groups.json'), groups);
+  writeFileSync(join(target, '.vscode', 'extension-groups.json'), groups);
   writeFileSync(
     join(userConfig, 'config.json'),
     JSON.stringify({

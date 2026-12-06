@@ -4,7 +4,14 @@ import { dirname, join } from 'node:path';
 import { mock } from 'node:test';
 
 import envPaths from 'env-paths';
-import { commands, type QuickPickItem, type QuickPickOptions, window, workspace } from 'vscode';
+import {
+  commands,
+  Uri,
+  type QuickPickItem,
+  type QuickPickOptions,
+  window,
+  workspace,
+} from 'vscode';
 
 function chooseGitLens(items: readonly QuickPickItem[], options: QuickPickOptions) {
   equal(options.canPickMany, true);
@@ -63,6 +70,7 @@ export async function run() {
 
   await verifyBasePicker();
   await verifyPrepareProfile();
+  await verifySwitchProject(join(dirname(folder.uri.fsPath), 'Target with spaces'));
 }
 
 async function verifyPrepareProfile() {
@@ -122,5 +130,35 @@ async function verifyPrepareProfile() {
 
   console.log(
     'Prepare Profile confirms the loadout, saves the verified profile, and rejects extra extensions.',
+  );
+}
+
+async function verifySwitchProject(target: string) {
+  const config = envPaths('code-loadout', { suffix: '' }).config;
+  const request = join(dirname(config), 'open-request');
+  const picker = mock.method(window, 'showOpenDialog', () => Promise.resolve(undefined));
+  const error = mock.method(window, 'showErrorMessage', () => Promise.resolve(undefined));
+  const command = 'code-loadout.switchProject';
+
+  try {
+    await commands.executeCommand(command);
+    equal(existsSync(request), false);
+
+    picker.mock.mockImplementation(() => Promise.resolve([Uri.file(dirname(target))]));
+    await commands.executeCommand(command);
+    equal(existsSync(request), false);
+    ok(String(error.mock.calls[0]?.arguments[0]).includes('No configured VS Code profile matches'));
+
+    picker.mock.mockImplementation(() => Promise.resolve([Uri.file(target)]));
+    await commands.executeCommand(command);
+    equal(readFileSync(request, 'utf8'), `Web Oxc\n${target}\n`);
+    equal(error.mock.callCount(), 1);
+  } finally {
+    picker.mock.restore();
+    error.mock.restore();
+  }
+
+  console.log(
+    'Switch Project cancels safely, blocks a mismatch, and requests the matching profile.',
   );
 }

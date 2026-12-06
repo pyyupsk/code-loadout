@@ -12,12 +12,12 @@ const USAGE = [
   '       code-loadout open [--review] [--config <file>] [--code <executable>] [folder]',
 ].join('\n');
 
-function requestOpen(project: ReturnType<typeof resolveProject>, code: string) {
-  const profile = openProject(project, code);
+async function requestOpen(project: ReturnType<typeof resolveProject>, code: string) {
+  const profile = await openProject(project, code);
   console.log(`Requested VS Code profile "${profile}" for ${project.folder}`);
 }
 
-function launch(args: string[], options: { code: string; config?: string; review: boolean }) {
+async function launch(args: string[], options: { code: string; config?: string; review: boolean }) {
   const [folder] = args;
 
   if (
@@ -35,12 +35,12 @@ function launch(args: string[], options: { code: string; config?: string; review
     return runCode(options.code, args);
   }
 
-  requestOpen(resolveProject(folder, options.review, user), options.code);
+  await requestOpen(resolveProject(folder, options.review, user), options.code);
 
   return 0;
 }
 
-function main(args: string[]) {
+async function main(args: string[]) {
   const { positionals, values } = parseArgs({
     args,
     allowPositionals: true,
@@ -71,7 +71,7 @@ function main(args: string[]) {
   const project = resolveProject(folder, values.review, readUserConfig(values.config));
 
   if (command === 'open') {
-    requestOpen(project, values.code);
+    await requestOpen(project, values.code);
 
     return 0;
   }
@@ -82,7 +82,7 @@ function main(args: string[]) {
 }
 
 try {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

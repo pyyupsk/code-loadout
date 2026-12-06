@@ -23,8 +23,8 @@ export async function listDefaultExtensions() {
   return extensionIds(stdout);
 }
 
-async function runProfileCommand(args: string[]) {
-  return execFileAsync('code', args, { timeout: 120_000 });
+async function runProfileCommand(args: string[], code = 'code') {
+  return execFileAsync(code, args, { timeout: 120_000 });
 }
 
 export async function listProfileExtensions(profile: string) {
@@ -92,7 +92,7 @@ export function runCode(code: string, args: string[]) {
   return result.status ?? 1;
 }
 
-export function openProject(project: ReturnType<typeof resolveProject>, code: string) {
+export async function openProject(project: ReturnType<typeof resolveProject>, code = 'code') {
   if (project.profiles.length === 0) {
     throw new Error('Add existing VS Code profile names to "profiles" in your user config.');
   }
@@ -101,22 +101,29 @@ export function openProject(project: ReturnType<typeof resolveProject>, code: st
   const diagnostics: string[] = [];
 
   for (const profile of project.profiles) {
-    const result = spawnSync(code, ['--list-extensions', '--profile', profile], {
-      encoding: 'utf8',
-    });
+    let installed: Set<string>;
 
-    if (result.error) {
-      throw new Error(`Could not run ${code}: ${result.error.message}`);
-    }
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- Check profiles in configured order.
+      const { stdout } = await runProfileCommand(['--list-extensions', '--profile', profile], code);
+      installed = new Set(extensionIds(stdout));
+    } catch (error) {
+      if (!(error instanceof Error) || !('code' in error) || typeof error.code !== 'number') {
+        throw new Error(
+          `Could not run ${code}: ${error instanceof Error ? error.message : String(error)}`,
+          { cause: error },
+        );
+      }
 
-    if (result.status !== 0) {
-      const message = result.stderr.trim() || result.stdout.trim() || 'Could not list extensions';
-      diagnostics.push(`  ${profile}: ${message}`);
+      const stderr =
+        'stderr' in error && typeof error.stderr === 'string' ? error.stderr.trim() : '';
+      const stdout =
+        'stdout' in error && typeof error.stdout === 'string' ? error.stdout.trim() : '';
+      diagnostics.push(`  ${profile}: ${stderr || stdout || 'Could not list extensions'}`);
 
       continue;
     }
 
-    const installed = new Set(extensionIds(result.stdout));
     const missing = [...expected].filter((id) => !installed.has(id));
     const extra = [...installed].filter((id) => !expected.has(id));
 
@@ -132,10 +139,13 @@ export function openProject(project: ReturnType<typeof resolveProject>, code: st
       continue;
     }
 
-    const status = runCode(code, ['--new-window', '--profile', profile, project.folder]);
-
-    if (status !== 0) {
-      throw new Error(`VS Code could not open ${project.folder} with profile "${profile}".`);
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- Open only the first matching profile.
+      await runProfileCommand(['--new-window', '--profile', profile, project.folder], code);
+    } catch (error) {
+      throw new Error(`VS Code could not open ${project.folder} with profile "${profile}".`, {
+        cause: error,
+      });
     }
 
     return profile;

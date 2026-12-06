@@ -4,6 +4,7 @@ import { chooseBaseExtensions } from './base';
 import { readUserConfig, resolveProject } from './config';
 import { formatExplanation } from './explain';
 import { prepareProfile } from './profile';
+import { openProject } from './vscode';
 
 async function selectProjectFolder() {
   const folders = workspace.workspaceFolders ?? [];
@@ -73,5 +74,30 @@ export function activate(context: ExtensionContext) {
       void window.showErrorMessage(error instanceof Error ? error.message : String(error));
     }
   });
-  context.subscriptions.push(output, explain, chooseBase, prepare);
+  const switchProject = commands.registerCommand('code-loadout.switchProject', async () => {
+    const [folder] =
+      (await window.showOpenDialog({
+        canSelectFiles: false,
+        canSelectFolders: true,
+        openLabel: 'Switch Project',
+        title: 'Choose a project folder',
+      })) ?? [];
+
+    if (!folder) {
+      return;
+    }
+
+    if (folder.scheme !== 'file') {
+      void window.showInformationMessage('Code Loadout supports local project folders.');
+
+      return;
+    }
+
+    try {
+      await openProject(resolveProject(folder.fsPath, false, readUserConfig()));
+    } catch (error) {
+      void window.showErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  });
+  context.subscriptions.push(output, explain, chooseBase, prepare, switchProject);
 }
