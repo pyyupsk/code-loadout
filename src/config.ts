@@ -18,6 +18,7 @@ const PROJECT_SCHEMA = z.strictObject({
 const USER_SCHEMA = z.strictObject({
   version: z.literal(1),
   base: z.array(EXTENSION_ID),
+  profiles: z.array(z.string().trim().min(1)).default([]),
 });
 
 function readConfig<Schema extends z.ZodType>(file: string, schema: Schema) {
@@ -94,6 +95,7 @@ export function resolveProject(path: string, options: { review: boolean; config?
     source,
     baseSource: user ? userFile : 'No user config; using an empty base',
     groups: Object.keys(extensionGroups),
+    profiles: [...new Set(user?.profiles)],
     baseExtensions: [...base],
     projectExtensions: [...projectExtensions],
   };

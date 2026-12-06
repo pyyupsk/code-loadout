@@ -1,6 +1,6 @@
 # Code Loadout
 
-See which VS Code extensions belong to a project before opening it.
+Open projects with a VS Code profile that matches their extensions.
 
 ## Usage
 
@@ -39,6 +39,36 @@ Pass `--config <file>` to use another file.
 
 A new user starts with an empty base. The project groups still work without
 a personal config. Review mode uses the personal base alone.
+
+## Open in VS Code
+
+Create profiles in VS Code and install the extensions shown by `explain`.
+Add the profile names to your user config in the order you want to check them:
+
+```json
+{
+  "version": 1,
+  "base": ["editorconfig.editorconfig"],
+  "profiles": ["Review", "Astro"]
+}
+```
+
+```sh
+bun run code-loadout open .
+bun run code-loadout open --review .
+```
+
+`open` picks the first profile whose installed extensions exactly match
+the base and project extensions. It checks that the profile exists before
+opening the folder. Leave optional extensions in another profile.
+
+VS Code's CLI reports installed extensions. Keep the extensions enabled in
+the profiles you use here. If the folder is already open, close its window
+before running `open` with a different profile.
+
+The CLI uses `code` from `PATH`. Pass `--code <executable>` to select another
+VS Code CLI. For a standalone CLI build, run `bun run build` and execute
+`node dist/code-loadout.js` with Node.js 24 or later.
 
 ## Development
 

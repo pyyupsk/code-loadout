@@ -1,8 +1,12 @@
 {
   "name": "code-loadout",
   "private": true,
+  "bin": {
+    "code-loadout": "dist/code-loadout.js"
+  },
   "type": "module",
   "scripts": {
+    "build": "bun build src/cli.ts --target=node --format=esm --outfile=dist/code-loadout.js",
     "check": "bun run lint && bun run format:check && bun run typecheck",
     "code-loadout": "bun run src/cli.ts",
     "format": "oxfmt",
@@ -27,6 +31,9 @@
   },
   "peerDependencies": {
     "typescript": "^7"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "nit": {
     "hooks": {
