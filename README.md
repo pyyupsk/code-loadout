@@ -149,8 +149,8 @@ from automatic selection. You can still open it from VS Code's **Profiles**
 view. Use **Delete Profile** there if you also want to delete it from VS Code.
 
 Run **Code Loadout: Switch Project** and select a local folder. Code Loadout
-requests a new VS Code window with the first configured profile that matches
-the selected project's loadout. Close any existing window for the target
+requests the active VS Code window with the first configured profile that
+matches the selected project's loadout. Close any other window for the target
 folder before switching to a different profile. If no profile matches, use
 **Prepare Profile** from that project to set one up.
 

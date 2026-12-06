@@ -109,7 +109,11 @@ export function activate(context: ExtensionContext) {
     }
 
     try {
-      await openProject(resolveProject(folder.fsPath, false, readUserConfig()));
+      await openProject(
+        resolveProject(folder.fsPath, false, readUserConfig()),
+        'code',
+        '--reuse-window',
+      );
     } catch (error) {
       void window.showErrorMessage(error instanceof Error ? error.message : String(error));
     }

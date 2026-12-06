@@ -165,7 +165,7 @@ async function verifySwitchProject(target: string) {
   }
 
   console.log(
-    'Switch Project cancels safely, blocks a mismatch, and requests the matching profile.',
+    'Switch Project cancels safely, blocks a mismatch, and requests the matching profile in the existing window.',
   );
 }
 

@@ -102,7 +102,11 @@ export function runCode(code: string, args: string[]) {
   return result.status ?? 1;
 }
 
-export async function openProject(project: ReturnType<typeof resolveProject>, code = 'code') {
+export async function openProject(
+  project: ReturnType<typeof resolveProject>,
+  code = 'code',
+  windowMode: '--new-window' | '--reuse-window' = '--new-window',
+) {
   if (project.profiles.length === 0) {
     throw new Error('Add existing VS Code profile names to "profiles" in your user config.');
   }
@@ -151,7 +155,7 @@ export async function openProject(project: ReturnType<typeof resolveProject>, co
 
     try {
       // oxlint-disable-next-line no-await-in-loop -- Open only the first matching profile.
-      await runProfileCommand(['--new-window', '--profile', profile, project.folder], code);
+      await runProfileCommand([windowMode, '--profile', profile, project.folder], code);
     } catch (error) {
       throw new Error(`VS Code could not open ${project.folder} with profile "${profile}".`, {
         cause: error,

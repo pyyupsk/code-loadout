@@ -70,7 +70,7 @@ case "$1:$#" in
       *) exit 2 ;;
     esac
     ;;
-  --new-window:4)
+  --reuse-window:4)
     test "$2" = '--profile' || exit 2
     case "$3" in 'Web Oxc'|'Python') ;; *) exit 2 ;; esac
     printf '%s\\n' "$3" "$4" > "$XDG_CONFIG_HOME/open-request"
