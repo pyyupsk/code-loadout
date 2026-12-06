@@ -188,6 +188,7 @@ async function verifyStatusBar(folder: string) {
     equal(item.text, '$(layers) Loadout · 2');
     ok(String(item.tooltip).includes('Required extensions'));
     ok(String(item.tooltip).includes('tooling (1)'));
+    await verifyStatusActions(item.command, projectConfig);
 
     await setTimeout(750);
     writeFileSync(projectConfig, '{');
@@ -224,5 +225,60 @@ async function verifyStatusBar(folder: string) {
 
   console.log(
     'Status bar shows required extensions and refreshes after project and base config changes.',
+  );
+}
+
+function pickConfig(items: readonly QuickPickItem[]) {
+  deepEqual(
+    items.map(({ label }) => label),
+    [
+      'Explain Current Project',
+      'Choose Base Extensions',
+      'Open Project Config',
+      'Prepare Profile',
+      'Switch Project',
+    ],
+  );
+
+  return Promise.resolve(items.find(({ label }) => label === 'Open Project Config'));
+}
+
+async function verifyStatusActions(
+  command: string | { command: string } | undefined,
+  file: string,
+) {
+  ok(command, 'The status item should have a click action');
+  const id = typeof command === 'string' ? command : command.command;
+  const previous = window.activeTextEditor?.document.uri;
+  const picker = mock.method(window, 'showQuickPick', () => Promise.resolve(undefined));
+
+  try {
+    await commands.executeCommand(id);
+    equal(window.activeTextEditor?.document.uri.toString(), previous?.toString());
+    equal(picker.mock.callCount(), 1);
+
+    picker.mock.mockImplementation(pickConfig as unknown as typeof window.showQuickPick);
+    await commands.executeCommand(id);
+    equal(window.activeTextEditor?.document.uri.fsPath, file);
+
+    const moved = `${file}.moved`;
+    renameSync(file, moved);
+
+    try {
+      await commands.executeCommand(id);
+      const draft = window.activeTextEditor?.document;
+      equal(draft?.uri.scheme, 'untitled');
+      equal(draft?.uri.fsPath, file);
+      deepEqual(JSON.parse(draft?.getText() ?? ''), { version: 1, groups: {} });
+      equal(existsSync(file), false);
+    } finally {
+      renameSync(moved, file);
+    }
+  } finally {
+    picker.mock.restore();
+  }
+
+  console.log(
+    'The status click opens a cancellable action menu and opens the selected project config.',
   );
 }

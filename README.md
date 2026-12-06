@@ -107,6 +107,11 @@ project. Hover over **Loadout · N** to see the project, config source, and coun
 In a multi-root workspace, the status follows the active editor's folder and
 uses the first local folder when no editor identifies one.
 
+Click **Loadout · N** to explain the project, choose base extensions, open the
+project config, prepare a profile, or switch projects. If the config file is
+missing, **Open Project Config** opens a draft with the detected groups. Save
+the draft to apply those groups to the project.
+
 Open this repository in VS Code and run **Run Extension** from the Run and
 Debug panel. In the Extension Development Host, open a local project and
 run **Code Loadout: Explain Current Project** from the Command Palette.

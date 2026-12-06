@@ -23,19 +23,24 @@ function watch(pattern: RelativePattern, refresh: () => void) {
   );
 }
 
+export function statusProjectFolder() {
+  const activeDocument = window.activeTextEditor?.document;
+  const activeFolder = activeDocument
+    ? workspace.getWorkspaceFolder(activeDocument.uri)
+    : undefined;
+
+  return activeFolder ?? workspace.workspaceFolders?.find(({ uri }) => uri.scheme === 'file');
+}
+
 export function createLoadoutStatus() {
   const item = window.createStatusBarItem('code-loadout.status', StatusBarAlignment.Right);
   item.name = 'Code Loadout';
+  item.command = 'code-loadout.showStatusActions';
 
   let projectWatchers: Disposable[] = [];
 
   function refresh() {
-    const activeDocument = window.activeTextEditor?.document;
-    const activeFolder = activeDocument
-      ? workspace.getWorkspaceFolder(activeDocument.uri)
-      : undefined;
-    const folder =
-      activeFolder ?? workspace.workspaceFolders?.find(({ uri }) => uri.scheme === 'file');
+    const folder = statusProjectFolder();
 
     if (folder?.uri.scheme !== 'file') {
       item.hide();

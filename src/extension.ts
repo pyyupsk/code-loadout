@@ -1,13 +1,14 @@
-import { commands, type ExtensionContext, window, workspace } from 'vscode';
+import { commands, type ExtensionContext, window, workspace, type WorkspaceFolder } from 'vscode';
 
 import { chooseBaseExtensions } from './base';
 import { readUserConfig, resolveProject } from './config';
 import { formatExplanation } from './explain';
 import { prepareProfile } from './profile';
+import { showStatusActions } from './status-actions';
 import { createLoadoutStatus } from './status-bar';
 import { openProject } from './vscode';
 
-async function selectProjectFolder() {
+async function selectProjectFolder(target?: WorkspaceFolder) {
   const folders = workspace.workspaceFolders ?? [];
 
   if (folders.length === 0) {
@@ -21,7 +22,9 @@ async function selectProjectFolder() {
     ? workspace.getWorkspaceFolder(activeDocument.uri)
     : undefined;
   const folder =
-    activeFolder ?? (folders.length === 1 ? folders[0] : await window.showWorkspaceFolderPick());
+    target ??
+    activeFolder ??
+    (folders.length === 1 ? folders[0] : await window.showWorkspaceFolderPick());
 
   if (!folder) {
     return;
@@ -38,43 +41,49 @@ async function selectProjectFolder() {
 
 export function activate(context: ExtensionContext) {
   const output = window.createOutputChannel('Code Loadout');
-  const explain = commands.registerCommand('code-loadout.explainCurrentProject', async () => {
-    const folder = await selectProjectFolder();
+  const explain = commands.registerCommand(
+    'code-loadout.explainCurrentProject',
+    async (target?: WorkspaceFolder) => {
+      const folder = await selectProjectFolder(target);
 
-    if (!folder) {
-      return;
-    }
+      if (!folder) {
+        return;
+      }
 
-    try {
-      const project = resolveProject(folder.uri.fsPath, false, readUserConfig());
-      const explanation = formatExplanation(project);
-      output.clear();
-      output.appendLine(explanation);
-      output.show(true);
+      try {
+        const project = resolveProject(folder.uri.fsPath, false, readUserConfig());
+        const explanation = formatExplanation(project);
+        output.clear();
+        output.appendLine(explanation);
+        output.show(true);
 
-      return explanation;
-    } catch (error) {
-      void window.showErrorMessage(error instanceof Error ? error.message : String(error));
-    }
-  });
+        return explanation;
+      } catch (error) {
+        void window.showErrorMessage(error instanceof Error ? error.message : String(error));
+      }
+    },
+  );
 
   const chooseBase = commands.registerCommand(
     'code-loadout.chooseBaseExtensions',
     chooseBaseExtensions,
   );
-  const prepare = commands.registerCommand('code-loadout.prepareProfile', async () => {
-    const folder = await selectProjectFolder();
+  const prepare = commands.registerCommand(
+    'code-loadout.prepareProfile',
+    async (target?: WorkspaceFolder) => {
+      const folder = await selectProjectFolder(target);
 
-    if (!folder) {
-      return;
-    }
+      if (!folder) {
+        return;
+      }
 
-    try {
-      await prepareProfile(resolveProject(folder.uri.fsPath, false, readUserConfig()));
-    } catch (error) {
-      void window.showErrorMessage(error instanceof Error ? error.message : String(error));
-    }
-  });
+      try {
+        await prepareProfile(resolveProject(folder.uri.fsPath, false, readUserConfig()));
+      } catch (error) {
+        void window.showErrorMessage(error instanceof Error ? error.message : String(error));
+      }
+    },
+  );
   const switchProject = commands.registerCommand('code-loadout.switchProject', async () => {
     const [folder] =
       (await window.showOpenDialog({
@@ -100,12 +109,17 @@ export function activate(context: ExtensionContext) {
       void window.showErrorMessage(error instanceof Error ? error.message : String(error));
     }
   });
+  const statusActions = commands.registerCommand(
+    'code-loadout.showStatusActions',
+    showStatusActions,
+  );
   context.subscriptions.push(
     output,
     explain,
     chooseBase,
     prepare,
     switchProject,
+    statusActions,
     createLoadoutStatus(),
   );
 }
