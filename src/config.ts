@@ -4,6 +4,8 @@ import { join, resolve } from 'node:path';
 import envPaths from 'env-paths';
 import { z } from 'zod';
 
+import { detectTooling } from './detect';
+
 const PROJECT_CONFIG_PATH = '.vscode/extension-groups.json';
 const EXTENSION_ID = z
   .string()
@@ -19,6 +21,9 @@ const USER_SCHEMA = z.strictObject({
   version: z.literal(1),
   base: z.array(EXTENSION_ID),
   profiles: z.array(z.string().trim().min(1)).default([]),
+});
+const PACKAGE_SCHEMA = z.object({
+  scripts: z.record(z.string(), z.string()).default({}),
 });
 
 function readConfig<Schema extends z.ZodType>(file: string, schema: Schema) {
@@ -75,7 +80,14 @@ export function resolveProject(path: string, options: { review: boolean; config?
   const project = options.review
     ? undefined
     : readConfig(join(folder, PROJECT_CONFIG_PATH), PROJECT_SCHEMA);
-  const extensionGroups = project?.groups ?? {};
+  const detected =
+    options.review || project
+      ? undefined
+      : detectTooling(
+          folder,
+          readConfig(join(folder, 'package.json'), PACKAGE_SCHEMA)?.scripts ?? {},
+        );
+  const extensionGroups = project?.groups ?? detected?.groups ?? {};
   const base = new Set(user?.base);
   const projectExtensions = new Set(
     Object.values(extensionGroups)
@@ -88,6 +100,8 @@ export function resolveProject(path: string, options: { review: boolean; config?
     source = 'Review mode; using the base';
   } else if (project) {
     source = PROJECT_CONFIG_PATH;
+  } else if (detected && detected.evidence.length > 0) {
+    source = `Detected tooling from ${detected.evidence.join(', ')}`;
   }
 
   return {

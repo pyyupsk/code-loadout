@@ -40,6 +40,11 @@ Pass `--config <file>` to use another file.
 A new user starts with an empty base. The project groups still work without
 a personal config. Review mode uses the personal base alone.
 
+When a project has no groups file, Code Loadout looks for Oxc and Biome
+config files and commands in its `package.json` lint, format, or check
+scripts. It reads the scripts without running them. An explicit groups
+file takes priority, including one with an empty `groups` object.
+
 ## Open in VS Code
 
 Create profiles in VS Code and install the extensions shown by `explain`.

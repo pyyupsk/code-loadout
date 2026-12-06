@@ -123,3 +123,77 @@ test('reports malformed JSON with the config path', () => {
   expect(result.stderr).toContain('.vscode/extension-groups.json');
   expect(result.stderr).toContain('Invalid JSON');
 });
+
+test('detects Oxc from config and Biome from a tooling script', () => {
+  const folder = project();
+  const config = preferences(folder, []);
+  writeFileSync(join(folder, '.oxfmtrc.json'), '{}');
+  writeFileSync(
+    join(folder, 'package.json'),
+    JSON.stringify({ scripts: { 'format:check': 'bunx @biomejs/biome check' } }),
+  );
+
+  const result = explain(folder, '--config', config);
+
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain(
+    'Detected tooling from .oxfmtrc.json, package.json scripts.format:check',
+  );
+  expect(result.stdout).toContain('Project groups: oxc, biome');
+  expect(result.stdout).toContain('oxc.oxc-vscode');
+  expect(result.stdout).toContain('biomejs.biome');
+});
+
+test('detects tooling commands separated by shell operators', () => {
+  const folder = project();
+  const config = preferences(folder, []);
+  writeFileSync(
+    join(folder, 'package.json'),
+    JSON.stringify({ scripts: { lint: 'pnpm exec oxlint src && npx --yes biome lint src' } }),
+  );
+
+  const result = explain(folder, '--config', config);
+
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('Detected tooling from package.json scripts.lint');
+  expect(result.stdout).toContain('Project groups: oxc, biome');
+});
+
+test('ignores tsc and tool names mentioned as command arguments', () => {
+  const folder = project();
+  const config = preferences(folder, []);
+  writeFileSync(
+    join(folder, 'package.json'),
+    JSON.stringify({ scripts: { lint: 'tsc && echo "oxlint; biome"' } }),
+  );
+
+  const result = explain(folder, '--config', config);
+
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('Project groups: none');
+});
+
+test('explicit project groups override tooling detection even when empty', () => {
+  const folder = project(JSON.stringify({ version: 1, groups: {} }));
+  const config = preferences(folder, []);
+  writeFileSync(join(folder, 'biome.jsonc'), '{}');
+
+  const result = explain(folder, '--config', config);
+
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('Source: .vscode/extension-groups.json');
+  expect(result.stdout).toContain('Project groups: none');
+});
+
+test('review mode does not read package scripts', () => {
+  const folder = project();
+  const config = preferences(folder, []);
+  writeFileSync(join(folder, 'package.json'), 'invalid JSON');
+  writeFileSync(join(folder, '.oxlintrc.json'), '{}');
+
+  const result = explain(folder, '--config', config, '--review');
+
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('Review mode');
+  expect(result.stdout).toContain('Project groups: none');
+});
