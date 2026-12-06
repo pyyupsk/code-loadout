@@ -125,6 +125,20 @@ the selected project's loadout. Close any existing window for the target
 folder before switching to a different profile. If no profile matches, use
 **Prepare Profile** from that project to set one up.
 
+## Install the VS Code extension
+
+Download the VSIX from the **code-loadout-vsix** artifact in GitHub Actions,
+or build it with `bun install --frozen-lockfile` and
+`bun run package:extension`. Install it in VS Code with
+**Extensions: Install from VSIX...**, or from your terminal:
+
+```sh
+code --install-extension dist/code-loadout.vsix
+```
+
+If you downloaded the artifact, unzip it and pass the path to the extracted
+`code-loadout.vsix`.
+
 ## Development
 
 Run `bun run check` for lint, format and type checks, or `bun run test` for CLI tests.

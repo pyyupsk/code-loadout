@@ -8,6 +8,10 @@
   "bin": {
     "code-loadout": "dist/code-loadout.js"
   },
+  "files": [
+    "dist/code-loadout.js",
+    "dist/extension.cjs"
+  ],
   "type": "module",
   "main": "./dist/extension.cjs",
   "scripts": {
@@ -18,6 +22,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint",
+    "package:extension": "bun run build && bun run build:extension && vsce package --no-dependencies --allow-missing-repository --out dist/code-loadout.vsix",
     "prepare": "nit install",
     "test": "bun test",
     "test:extension": "bun run build:extension && bun build tests/extension.ts --target=node --format=cjs --external vscode --outfile=dist/extension-test.cjs && bun run tests/host.ts",
@@ -41,6 +46,7 @@
     "@types/vscode": "1.146.0",
     "@types/write-file-atomic": "^4.0.3",
     "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0"
   },
