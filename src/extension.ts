@@ -4,6 +4,7 @@ import { chooseBaseExtensions } from './base';
 import { readUserConfig, resolveProject } from './config';
 import { formatExplanation } from './explain';
 import { prepareProfile } from './profile';
+import { createLoadoutStatus } from './status-bar';
 import { openProject } from './vscode';
 
 async function selectProjectFolder() {
@@ -99,5 +100,12 @@ export function activate(context: ExtensionContext) {
       void window.showErrorMessage(error instanceof Error ? error.message : String(error));
     }
   });
-  context.subscriptions.push(output, explain, chooseBase, prepare, switchProject);
+  context.subscriptions.push(
+    output,
+    explain,
+    chooseBase,
+    prepare,
+    switchProject,
+    createLoadoutStatus(),
+  );
 }

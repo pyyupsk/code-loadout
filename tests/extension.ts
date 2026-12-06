@@ -1,7 +1,8 @@
 import { deepEqual, equal, ok } from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { mock } from 'node:test';
+import { setTimeout } from 'node:timers/promises';
 
 import envPaths from 'env-paths';
 import {
@@ -12,6 +13,8 @@ import {
   window,
   workspace,
 } from 'vscode';
+
+import { createLoadoutStatus } from '../src/status-bar';
 
 function chooseGitLens(items: readonly QuickPickItem[], options: QuickPickOptions) {
   equal(options.canPickMany, true);
@@ -71,6 +74,7 @@ export async function run() {
   await verifyBasePicker();
   await verifyPrepareProfile();
   await verifySwitchProject(join(dirname(folder.uri.fsPath), 'Target with spaces'));
+  await verifyStatusBar(folder.uri.fsPath);
 }
 
 async function verifyPrepareProfile() {
@@ -160,5 +164,65 @@ async function verifySwitchProject(target: string) {
 
   console.log(
     'Switch Project cancels safely, blocks a mismatch, and requests the matching profile.',
+  );
+}
+
+async function waitForStatus(item: { text: string }, expected: string) {
+  for (let attempt = 0; attempt < 40 && item.text !== expected; attempt += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- Read the status after file watcher events arrive.
+    await setTimeout(125);
+  }
+
+  equal(item.text, expected);
+}
+
+async function verifyStatusBar(folder: string) {
+  const config = join(envPaths('code-loadout', { suffix: '' }).config, 'config.json');
+  const projectConfig = join(folder, '.vscode', 'extension-groups.json');
+  const item = window.createStatusBarItem();
+  const factory = mock.method(window, 'createStatusBarItem', () => item);
+  const status = createLoadoutStatus();
+
+  try {
+    const user = JSON.parse(readFileSync(config, 'utf8'));
+    equal(item.text, '$(layers) Loadout · 2');
+    ok(String(item.tooltip).includes('Required extensions'));
+    ok(String(item.tooltip).includes('tooling (1)'));
+
+    await setTimeout(750);
+    writeFileSync(projectConfig, '{');
+    await waitForStatus(item, '$(warning) Loadout · !');
+    ok(String(item.tooltip).includes('Invalid JSON'));
+
+    writeFileSync(
+      projectConfig,
+      JSON.stringify({
+        version: 1,
+        groups: { tooling: ['oxc.oxc-vscode', 'oxc.oxc-vscode'], review: ['eamodio.gitlens'] },
+      }),
+    );
+    await waitForStatus(item, '$(layers) Loadout · 2');
+
+    writeFileSync(config, JSON.stringify({ ...user, base: ['editorconfig.editorconfig'] }));
+    await waitForStatus(item, '$(layers) Loadout · 3');
+
+    const configFolder = dirname(config);
+    const moved = `${configFolder}-moved`;
+    renameSync(configFolder, moved);
+
+    try {
+      await waitForStatus(item, '$(layers) Loadout · 2');
+    } finally {
+      renameSync(moved, configFolder);
+    }
+
+    await waitForStatus(item, '$(layers) Loadout · 3');
+  } finally {
+    status.dispose();
+    factory.mock.restore();
+  }
+
+  console.log(
+    'Status bar shows required extensions and refreshes after project and base config changes.',
   );
 }

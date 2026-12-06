@@ -102,6 +102,11 @@ Use `command code .` to bypass the shell function for a call.
 
 ## Code Loadout commands in VS Code
 
+The status bar shows the number of required extensions for the current local
+project. Hover over **Loadout · N** to see the project, config source, and counts.
+In a multi-root workspace, the status follows the active editor's folder and
+uses the first local folder when no editor identifies one.
+
 Open this repository in VS Code and run **Run Extension** from the Run and
 Debug panel. In the Extension Development Host, open a local project and
 run **Code Loadout: Explain Current Project** from the Command Palette.

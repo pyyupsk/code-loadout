@@ -15,6 +15,9 @@ const TOOLING = {
     extension: 'biomejs.biome',
   },
 };
+
+export const TOOLING_CONFIG_FILES = Object.values(TOOLING).flatMap((tool) => tool.files);
+
 const TASK_NAME = /^(lint|format|fmt|check)(?:[:-]|$)/;
 const COMMAND_SEPARATORS = new Set(['&&', '||', ';', '|', '|&', '&']);
 const RUNNERS = [

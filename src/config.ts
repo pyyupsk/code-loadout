@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 import { detectTooling } from './detect';
 
-const PROJECT_CONFIG_PATH = '.vscode/extension-groups.json';
+export const PROJECT_CONFIG_PATH = '.vscode/extension-groups.json';
 const EXTENSION_ID = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$/i, {
@@ -63,7 +63,7 @@ function readConfig<Schema extends z.ZodType>(file: string, schema: Schema) {
   return result.data;
 }
 
-function defaultUserConfigPath() {
+export function defaultUserConfigPath() {
   return join(envPaths('code-loadout', { suffix: '' }).config, 'config.json');
 }
 
@@ -156,6 +156,7 @@ export function resolveProject(
     folder,
     source,
     groups: Object.keys(extensionGroups),
+    extensionGroups,
     ...user,
     projectExtensions: [...projectExtensions],
   };
