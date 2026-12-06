@@ -144,6 +144,10 @@ list of additions and removals before applying changes. Code Loadout installs
 additions first. If you cancel a second prompt about extra dependencies, those
 additions stay installed and planned removals do not run.
 
+In **Manage Profiles → Remove from Code Loadout**, select a profile to remove
+from automatic selection. You can still open it from VS Code's **Profiles**
+view. Use **Delete Profile** there if you also want to delete it from VS Code.
+
 Run **Code Loadout: Switch Project** and select a local folder. Code Loadout
 requests a new VS Code window with the first configured profile that matches
 the selected project's loadout. Close any existing window for the target

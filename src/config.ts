@@ -125,6 +125,14 @@ export async function savePreparedProfile(profile: string, prepare: () => Promis
   });
 }
 
+export async function removeManagedProfile(name: string) {
+  await updateUserConfig(async (current) =>
+    current.profiles.includes(name)
+      ? { ...current, profiles: current.profiles.filter((profile) => profile !== name) }
+      : undefined,
+  );
+}
+
 export async function updateManagedProfileExtensions(
   name: string,
   update: (base: string[]) => Promise<void>,

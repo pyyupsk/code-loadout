@@ -1,5 +1,5 @@
 import { deepEqual, equal, ok } from 'node:assert/strict';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { mock } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
@@ -76,7 +76,7 @@ export async function run() {
   await verifyPrepareProfile();
   await verifySwitchProject(join(dirname(folder.uri.fsPath), 'Target with spaces'));
   await verifyStatusBar(folder.uri.fsPath);
-  await verifyManageProfiles();
+  await verifyManageProfiles(join(dirname(folder.uri.fsPath), 'Target with spaces'));
 }
 
 async function verifyPrepareProfile() {
@@ -286,7 +286,7 @@ async function verifyStatusActions(
   );
 }
 
-async function verifyManageProfiles() {
+async function verifyManageProfiles(target: string) {
   const config = join(envPaths('code-loadout', { suffix: '' }).config, 'config.json');
   const before = readFileSync(config, 'utf8');
   const user = JSON.parse(before);
@@ -350,6 +350,42 @@ async function verifyManageProfiles() {
     ]);
     equal(readFileSync(untouched, 'utf8'), otherProfile);
     deepEqual(JSON.parse(readFileSync(config, 'utf8')).profiles, [...user.profiles, 'Python']);
+
+    picker.mock.mockImplementation(pickRemoval as unknown as typeof window.showQuickPick);
+    confirm.mock.mockImplementation(() => Promise.resolve(undefined));
+    await commands.executeCommand('code-loadout.manageProfiles');
+    deepEqual(JSON.parse(readFileSync(config, 'utf8')).profiles, [...user.profiles, 'Python']);
+
+    const groups = {
+      version: 1,
+      groups: { python: ['editorconfig.editorconfig', 'ms-python.python'] },
+    };
+    writeFileSync(join(target, '.vscode', 'extension-groups.json'), JSON.stringify(groups));
+    vsix.mock.mockImplementation(() => Promise.resolve([Uri.file(target)]));
+    const request = join(dirname(inventory), 'open-request');
+    await commands.executeCommand('code-loadout.switchProject');
+    equal(readFileSync(request, 'utf8'), `Python\n${target}\n`);
+    rmSync(request);
+
+    confirm.mock.mockImplementation(
+      confirmRemoval as unknown as typeof window.showInformationMessage,
+    );
+    const installedBeforeRemoval = readFileSync(inventory, 'utf8');
+    await commands.executeCommand('code-loadout.manageProfiles');
+    deepEqual(JSON.parse(readFileSync(config, 'utf8')), { ...user, base });
+    equal(readFileSync(inventory, 'utf8'), installedBeforeRemoval);
+
+    const error = mock.method(window, 'showErrorMessage', () => Promise.resolve(undefined));
+
+    try {
+      await commands.executeCommand('code-loadout.switchProject');
+      equal(existsSync(request), false);
+      ok(
+        String(error.mock.calls[0]?.arguments[0]).includes('No configured VS Code profile matches'),
+      );
+    } finally {
+      error.mock.restore();
+    }
   } finally {
     input.mock.restore();
     picker.mock.restore();
@@ -358,7 +394,9 @@ async function verifyManageProfiles() {
     writeFileSync(config, before);
   }
 
-  console.log('Manage Profiles creates Python and scopes confirmed edits to that profile.');
+  console.log(
+    'Manage Profiles creates and edits Python. Removal leaves the VS Code profile installed and stops automatic selection.',
+  );
 }
 
 function pickNewProfile(items: readonly (QuickPickItem | string)[], options: QuickPickOptions) {
@@ -426,4 +464,21 @@ async function acceptProfileEdit(message: string, options?: { detail?: string },
   await reviewProfileEdit(message, options, action);
 
   return action;
+}
+
+function pickRemoval(items: readonly string[]) {
+  const choice = items.includes('Remove from Code Loadout') ? 'Remove from Code Loadout' : 'Python';
+  ok(items.includes(choice));
+
+  return Promise.resolve(choice);
+}
+
+function confirmRemoval(message: string, options?: { detail?: string }, action?: string) {
+  if (action) {
+    ok(message.includes('Python'));
+    ok(options?.detail?.includes('VS Code profile'));
+    equal(action, 'Remove from Code Loadout');
+  }
+
+  return Promise.resolve(action);
 }

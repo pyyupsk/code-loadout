@@ -1,20 +1,57 @@
 import { window } from 'vscode';
 
-import { readUserConfig } from './config';
+import { readUserConfig, removeManagedProfile } from './config';
 import { editProfile } from './edit-profile';
 import { isEditableProfileName, prepareNamedProfile, promptProfileName } from './profile';
 import { listDefaultExtensions, listProfileExtensions } from './vscode';
+
+async function removeProfile(profiles: string[]) {
+  const action = 'Remove from Code Loadout';
+  const name = await window.showQuickPick(profiles, { title: action });
+
+  if (!name) {
+    return;
+  }
+
+  const confirmed = await window.showInformationMessage(
+    `Remove "${name}" from Code Loadout?`,
+    {
+      modal: true,
+      detail:
+        'Code Loadout will stop selecting it when opening projects. The VS Code profile and its extensions and settings will stay available in VS Code.',
+    },
+    action,
+  );
+
+  if (confirmed === action) {
+    await removeManagedProfile(name);
+    void window.showInformationMessage(`Removed "${name}" from Code Loadout.`);
+  }
+}
 
 export async function manageProfiles(extensionId: string) {
   try {
     const { baseExtensions, profiles } = readUserConfig();
     const editable = profiles.filter(isEditableProfileName);
-    const action = await window.showQuickPick(
-      editable.length > 0 ? ['New Profile', 'Edit Profile'] : ['New Profile'],
-      { title: 'Manage Profiles' },
-    );
+    const actions = ['New Profile'];
+
+    if (editable.length > 0) {
+      actions.push('Edit Profile');
+    }
+
+    if (profiles.length > 0) {
+      actions.push('Remove from Code Loadout');
+    }
+
+    const action = await window.showQuickPick(actions, { title: 'Manage Profiles' });
 
     if (!action) {
+      return;
+    }
+
+    if (action === 'Remove from Code Loadout') {
+      await removeProfile(profiles);
+
       return;
     }
 
