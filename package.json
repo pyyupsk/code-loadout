@@ -14,6 +14,7 @@
     "tooling",
     "workspace"
   ],
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/pyyupsk/code-loadout.git"
@@ -26,13 +27,15 @@
     "dist/code-loadout.js",
     "dist/extension.cjs",
     "assets/icon.png",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "type": "module",
   "main": "./dist/extension.cjs",
   "scripts": {
     "build": "bun build src/cli/main.ts --target=node --format=esm --outfile=dist/code-loadout.js",
     "build:extension": "bun build src/extension/main.ts --target=node --format=cjs --external vscode --outfile=dist/extension.cjs",
+    "changelog": "changelogithub --output CHANGELOG.md",
     "check": "bun run lint && bun run format:check && bun run typecheck",
     "code-loadout": "bun run src/cli/main.ts",
     "format": "oxfmt",
@@ -40,6 +43,8 @@
     "lint": "oxlint",
     "package:extension": "bun run build && bun run build:extension && vsce package --no-dependencies --out dist/code-loadout.vsix",
     "prepare": "nit install",
+    "release:check": "bun run tools/release/check-tag.ts",
+    "release:github": "changelogithub",
     "test": "bun test",
     "test:extension": "bun run build:extension && bun build tests/vscode/extension.ts --target=node --format=cjs --external vscode --outfile=dist/extension-test.cjs && bun run tests/vscode/host.ts",
     "typecheck": "bun check --no-script"
@@ -63,6 +68,7 @@
     "@types/write-file-atomic": "^4.0.3",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
+    "changelogithub": "15.0.5",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0"
   },
@@ -110,6 +116,12 @@
   "engines": {
     "node": ">=24",
     "vscode": "^1.146.0"
+  },
+  "changelogithub": {
+    "emoji": false,
+    "contributors": false,
+    "group": false,
+    "capitalize": true
   },
   "nit": {
     "hooks": {

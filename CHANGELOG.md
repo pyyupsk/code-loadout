@@ -2,8 +2,8 @@
 
 ## 0.1.0
 
-- Choose a personal base and set additional extensions for each project.
-- Detect Oxc and Biome when a project has no extension groups file.
-- See required extensions and their availability in the status bar.
-- Switch projects in the current VS Code window.
-- Create, edit, or detach named VS Code profiles.
+- Choose a personal base of VS Code extensions and add groups for each project.
+- Detect Oxc and Biome from project configuration when no groups file exists.
+- See required and unavailable extensions in the status bar.
+- Switch projects in the current window, with or without registered profiles.
+- Create, edit, and detach VS Code profiles through the Loadout menu.
