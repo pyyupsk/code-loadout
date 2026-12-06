@@ -83,7 +83,9 @@ export function readUserConfig(config?: string) {
 }
 
 async function updateUserConfig(
-  update: (current: z.infer<typeof USER_SCHEMA>) => Promise<z.infer<typeof USER_SCHEMA>>,
+  update: (
+    current: z.infer<typeof USER_SCHEMA>,
+  ) => Promise<z.infer<typeof USER_SCHEMA> | undefined>,
 ) {
   const file = defaultUserConfigPath();
   await mkdir(dirname(file), { recursive: true });
@@ -95,8 +97,15 @@ async function updateUserConfig(
 
   try {
     const current = readConfig(file, USER_SCHEMA) ?? { version: 1, base: [], profiles: [] };
-    const updated = USER_SCHEMA.parse(await update(current));
-    await writeFileAtomic(file, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
+    const updated = await update(current);
+
+    if (updated) {
+      await writeFileAtomic(
+        file,
+        `${JSON.stringify(USER_SCHEMA.parse(updated), null, 2)}\n`,
+        'utf8',
+      );
+    }
   } finally {
     await release();
   }
@@ -106,9 +115,11 @@ export async function saveUserBase(base: string[]) {
   await updateUserConfig(async (current) => ({ ...current, base }));
 }
 
-export async function savePreparedProfile(profile: string, prepare: () => Promise<void>) {
+export async function savePreparedProfile(profile: string, prepare: () => Promise<boolean>) {
   await updateUserConfig(async (current) => {
-    await prepare();
+    if (!(await prepare())) {
+      return undefined;
+    }
 
     return { ...current, profiles: [...new Set([...current.profiles, profile])] };
   });

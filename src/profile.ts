@@ -13,9 +13,9 @@ function extraExtensions(installed: string[], expected: string[]) {
   }
 }
 
-export async function prepareProfile(project: ReturnType<typeof resolveProject>) {
+export async function promptProfileName(title: string) {
   const entered = await window.showInputBox({
-    title: 'Prepare Profile',
+    title,
     prompt: 'Enter a name for the VS Code profile',
     validateInput: (value) =>
       !value.trim() || /^-|^default$/i.test(value.trim()) || /[\r\n\0]/u.test(value)
@@ -23,14 +23,40 @@ export async function prepareProfile(project: ReturnType<typeof resolveProject>)
         : undefined,
   });
 
-  if (entered === undefined) {
-    return;
-  }
+  return entered?.trim();
+}
 
-  const name = entered.trim();
-  const expected = [...project.baseExtensions, ...project.projectExtensions].toSorted();
+export async function prepareNamedProfile(
+  name: string,
+  expected: string[],
+  {
+    extensionId,
+    acceptDependencies = false,
+  }: { extensionId: string; acceptDependencies?: boolean },
+) {
   const installed = await listProfileExtensions(name);
   extraExtensions(installed ?? [], expected);
+
+  let localVsix: string | undefined;
+
+  if (expected.includes(extensionId) && !installed?.includes(extensionId)) {
+    const [file] =
+      (await window.showOpenDialog({
+        title: 'Select the Code Loadout VSIX for this profile',
+        openLabel: 'Use VSIX',
+        filters: { 'VS Code Extension': ['vsix'] },
+      })) ?? [];
+
+    if (!file) {
+      return;
+    }
+
+    if (file.scheme !== 'file') {
+      throw new Error('Select a local Code Loadout VSIX file.');
+    }
+
+    localVsix = file.fsPath;
+  }
 
   const action = 'Prepare Profile';
   const description = installed
@@ -46,6 +72,8 @@ export async function prepareProfile(project: ReturnType<typeof resolveProject>)
     return;
   }
 
+  let registered = false;
+
   await window.withProgress(
     { location: ProgressLocation.Notification, title: `Preparing profile "${name}"` },
     async () => {
@@ -54,7 +82,9 @@ export async function prepareProfile(project: ReturnType<typeof resolveProject>)
         extraExtensions(current, expected);
         await installProfileExtensions(
           name,
-          expected.filter((id) => !current.includes(id)),
+          expected
+            .filter((id) => !current.includes(id))
+            .map((id) => (id === extensionId && localVsix ? localVsix : id)),
         );
 
         const verified = await listProfileExtensions(name);
@@ -63,16 +93,57 @@ export async function prepareProfile(project: ReturnType<typeof resolveProject>)
           throw new Error(`VS Code could not verify profile "${name}".`);
         }
 
-        extraExtensions(verified, expected);
-
         const missing = expected.filter((id) => !verified.includes(id));
 
         if (missing.length > 0) {
           throw new Error(`Profile is missing extensions: ${missing.join(', ')}.`);
         }
+
+        if (!acceptDependencies) {
+          extraExtensions(verified, expected);
+        }
+
+        const added = verified.filter((id) => !expected.includes(id));
+
+        if (added.length > 0) {
+          const keep = 'Register Profile';
+          const keepConfirmed = await window.showInformationMessage(
+            `VS Code added extensions to "${name}".`,
+            {
+              modal: true,
+              detail: `Keep these extensions and register the profile?\n\n${added.join('\n')}`,
+            },
+            keep,
+          );
+
+          if (keepConfirmed !== keep) {
+            return false;
+          }
+        }
+
+        registered = true;
+
+        return true;
       });
     },
   );
 
-  void window.showInformationMessage(`Profile "${name}" is ready.`);
+  if (registered) {
+    void window.showInformationMessage(`Profile "${name}" is ready.`);
+  }
+}
+
+export async function prepareProfile(
+  project: ReturnType<typeof resolveProject>,
+  extensionId: string,
+) {
+  const name = await promptProfileName('Prepare Profile');
+
+  if (name) {
+    await prepareNamedProfile(
+      name,
+      [...project.baseExtensions, ...project.projectExtensions].toSorted(),
+      { extensionId },
+    );
+  }
 }

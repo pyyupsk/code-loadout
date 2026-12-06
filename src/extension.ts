@@ -3,6 +3,7 @@ import { commands, type ExtensionContext, window, workspace, type WorkspaceFolde
 import { chooseBaseExtensions } from './base';
 import { readUserConfig, resolveProject } from './config';
 import { formatExplanation } from './explain';
+import { manageProfiles } from './manage-profiles';
 import { prepareProfile } from './profile';
 import { showStatusActions } from './status-actions';
 import { createLoadoutStatus } from './status-bar';
@@ -40,6 +41,7 @@ async function selectProjectFolder(target?: WorkspaceFolder) {
 }
 
 export function activate(context: ExtensionContext) {
+  const extensionId = context.extension.id.toLowerCase();
   const output = window.createOutputChannel('Code Loadout');
   const explain = commands.registerCommand(
     'code-loadout.explainCurrentProject',
@@ -78,7 +80,10 @@ export function activate(context: ExtensionContext) {
       }
 
       try {
-        await prepareProfile(resolveProject(folder.uri.fsPath, false, readUserConfig()));
+        await prepareProfile(
+          resolveProject(folder.uri.fsPath, false, readUserConfig()),
+          extensionId,
+        );
       } catch (error) {
         void window.showErrorMessage(error instanceof Error ? error.message : String(error));
       }
@@ -113,6 +118,9 @@ export function activate(context: ExtensionContext) {
     'code-loadout.showStatusActions',
     showStatusActions,
   );
+  const manage = commands.registerCommand('code-loadout.manageProfiles', () =>
+    manageProfiles(extensionId),
+  );
   context.subscriptions.push(
     output,
     explain,
@@ -120,6 +128,7 @@ export function activate(context: ExtensionContext) {
     prepare,
     switchProject,
     statusActions,
+    manage,
     createLoadoutStatus(),
   );
 }

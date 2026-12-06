@@ -23,6 +23,7 @@ function chooseGitLens(items: readonly QuickPickItem[], options: QuickPickOption
     [
       { label: 'eamodio.gitlens', picked: false },
       { label: 'editorconfig.editorconfig', picked: true },
+      { label: 'ms-python.python', picked: false },
     ],
   );
   const chosen = items.find(({ label }) => label === 'eamodio.gitlens');
@@ -75,6 +76,7 @@ export async function run() {
   await verifyPrepareProfile();
   await verifySwitchProject(join(dirname(folder.uri.fsPath), 'Target with spaces'));
   await verifyStatusBar(folder.uri.fsPath);
+  await verifyManageProfiles();
 }
 
 async function verifyPrepareProfile() {
@@ -236,6 +238,7 @@ function pickConfig(items: readonly QuickPickItem[]) {
       'Choose Base Extensions',
       'Open Project Config',
       'Prepare Profile',
+      'Manage Profiles',
       'Switch Project',
     ],
   );
@@ -281,4 +284,83 @@ async function verifyStatusActions(
   console.log(
     'The status click opens a cancellable action menu and opens the selected project config.',
   );
+}
+
+async function verifyManageProfiles() {
+  const config = join(envPaths('code-loadout', { suffix: '' }).config, 'config.json');
+  const before = readFileSync(config, 'utf8');
+  const user = JSON.parse(before);
+  const base = ['eamodio.gitlens', 'pyyupsk.code-loadout'];
+  const inventory = join(dirname(dirname(config)), 'profile-extensions.python');
+  writeFileSync(config, JSON.stringify({ ...user, base }));
+
+  const input = mock.method(window, 'showInputBox', () => Promise.resolve('Python'));
+  const picker = mock.method(
+    window,
+    'showQuickPick',
+    pickNewProfile as unknown as typeof window.showQuickPick,
+  );
+  const confirm = mock.method(
+    window,
+    'showInformationMessage',
+    confirmNewProfile as unknown as typeof window.showInformationMessage,
+  );
+  const vsix = mock.method(window, 'showOpenDialog', () => Promise.resolve(undefined));
+
+  try {
+    await commands.executeCommand('code-loadout.manageProfiles');
+    equal(existsSync(inventory), false);
+    deepEqual(JSON.parse(readFileSync(config, 'utf8')).profiles, user.profiles);
+
+    vsix.mock.mockImplementation(() =>
+      Promise.resolve([Uri.file(join(dirname(config), 'Code Loadout.vsix'))]),
+    );
+    await commands.executeCommand('code-loadout.manageProfiles');
+    equal(
+      readFileSync(inventory, 'utf8'),
+      'eamodio.gitlens\nms-python.python\npyyupsk.code-loadout\nms-python.debugpy\n',
+    );
+    deepEqual(JSON.parse(readFileSync(config, 'utf8')), {
+      ...user,
+      base,
+      profiles: [...user.profiles, 'Python'],
+    });
+  } finally {
+    input.mock.restore();
+    picker.mock.restore();
+    confirm.mock.restore();
+    vsix.mock.restore();
+    writeFileSync(config, before);
+  }
+
+  console.log('Manage Profiles creates Python from Base and selections, with a local VSIX.');
+}
+
+function pickNewProfile(items: readonly (QuickPickItem | string)[], options: QuickPickOptions) {
+  if (!options.canPickMany) {
+    equal(items[0], 'New Profile');
+
+    return Promise.resolve(items[0]);
+  }
+
+  ok(!items.some((item) => typeof item !== 'string' && item.label === 'eamodio.gitlens'));
+  const python = items.find(
+    (item) => typeof item !== 'string' && item.label === 'ms-python.python',
+  );
+  ok(python);
+
+  return Promise.resolve([python]);
+}
+
+function confirmNewProfile(message: string, options?: { detail?: string }, action?: string) {
+  if (action === 'Register Profile') {
+    ok(options?.detail?.includes('ms-python.debugpy'));
+  } else if (action) {
+    ok(message.includes('Python'));
+    ok(options?.detail?.includes('eamodio.gitlens'));
+    ok(options?.detail?.includes('ms-python.python'));
+    ok(options?.detail?.includes('pyyupsk.code-loadout'));
+  }
+
+  return Promise.resolve(action);
 }

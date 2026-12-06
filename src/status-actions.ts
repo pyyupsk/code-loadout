@@ -55,6 +55,10 @@ export async function showStatusActions() {
       run: () => commands.executeCommand('code-loadout.prepareProfile', folder),
     },
     {
+      label: 'Manage Profiles',
+      run: () => commands.executeCommand('code-loadout.manageProfiles'),
+    },
+    {
       label: 'Switch Project',
       run: () => commands.executeCommand('code-loadout.switchProject'),
     },

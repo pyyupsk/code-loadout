@@ -37,7 +37,7 @@ try {
 state="$XDG_CONFIG_HOME/profile-extensions"
 case "$1:$#" in
   --list-extensions:1)
-    printf '%s\n' 'editorconfig.editorconfig' 'eamodio.gitlens'
+    printf '%s\n' 'editorconfig.editorconfig' 'eamodio.gitlens' 'ms-python.python'
     ;;
   --list-extensions:3)
     test "$2" = '--profile' || exit 2
@@ -58,6 +58,14 @@ case "$1:$#" in
           printf '%s\n' 'eamodio.gitlens'
         fi
         ;;
+      'Python')
+        if test -f "$state.python"; then
+          cat "$state.python"
+        else
+          printf "Profile '%s' not found.\\n" "$3" >&2
+          exit 1
+        fi
+        ;;
       'Has extras') printf '%s\n' 'other.extension' ;;
       *) exit 2 ;;
     esac
@@ -67,10 +75,23 @@ case "$1:$#" in
     printf '%s\\n' "$3" "$4" > "$XDG_CONFIG_HOME/open-request"
     ;;
   --new-window:3)
-    test "$2" = '--profile' && test "$3" = 'Web Oxc' || exit 2
+    test "$2" = '--profile' || exit 2
+    if test "$3" = 'Python'; then
+      test ! -e "$state.python" || exit 2
+      touch "$state.python"
+      exit
+    fi
+    test "$3" = 'Web Oxc' || exit 2
     test ! -e "$state" || exit 2
     # Simulate a profile that already has one extension after creation.
     printf '%s\n' 'eamodio.gitlens' > "$state"
+    ;;
+  --profile:8)
+    test "$2" = 'Python' && test -f "$state.python" || exit 2
+    test "$3" = '--install-extension' && test "$4" = 'eamodio.gitlens' || exit 2
+    test "$5" = '--install-extension' && test "$6" = 'ms-python.python' || exit 2
+    test "$7" = '--install-extension' && test "$8" = "$XDG_CONFIG_HOME/code-loadout/Code Loadout.vsix" || exit 2
+    printf '%s\\n' "$4" "$6" 'pyyupsk.code-loadout' 'ms-python.debugpy' > "$state.python"
     ;;
   --profile:4)
     test "$3" = '--install-extension' && test "$4" = 'oxc.oxc-vscode' || exit 2

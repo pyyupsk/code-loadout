@@ -74,6 +74,11 @@
         "command": "code-loadout.switchProject",
         "title": "Switch Project",
         "category": "Code Loadout"
+      },
+      {
+        "command": "code-loadout.manageProfiles",
+        "title": "Manage Profiles",
+        "category": "Code Loadout"
       }
     ]
   },

@@ -108,7 +108,7 @@ In a multi-root workspace, the status follows the active editor's folder and
 uses the first local folder when no editor identifies one.
 
 Click **Loadout · N** to explain the project, choose base extensions, open the
-project config, prepare a profile, or switch projects. If the config file is
+project config, prepare or manage profiles, or switch projects. If the config file is
 missing, **Open Project Config** opens a draft with the detected groups. Save
 the draft to apply those groups to the project.
 
@@ -128,6 +128,15 @@ or install missing extensions in an existing profile. Code Loadout saves the
 profile name only after the installed extensions match the preview. If an
 extension pack adds extra extensions, review the profile in VS Code before
 running Prepare Profile again.
+
+Run **Code Loadout: Manage Profiles** from the Command Palette or status bar
+to create a profile from any local window. Choose **New Profile**, name it,
+and select additional extensions from the Default profile. Base extensions
+are included automatically. Review the final list before creating the
+profile. If it includes Code Loadout, select the local Code Loadout VSIX
+when prompted. If VS Code installs extra dependencies, confirm the final
+list to register the profile. Canceling that confirmation leaves the VS Code
+profile available for inspection.
 
 Run **Code Loadout: Switch Project** and select a local folder. Code Loadout
 requests a new VS Code window with the first configured profile that matches
