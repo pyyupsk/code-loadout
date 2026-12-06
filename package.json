@@ -1,12 +1,18 @@
 {
   "name": "code-loadout",
+  "displayName": "Code Loadout",
+  "version": "0.0.1",
   "private": true,
+  "description": "Open projects with a VS Code profile that matches their extensions.",
+  "publisher": "pyyupsk",
   "bin": {
     "code-loadout": "dist/code-loadout.js"
   },
   "type": "module",
+  "main": "./dist/extension.cjs",
   "scripts": {
     "build": "bun build src/cli.ts --target=node --format=esm --outfile=dist/code-loadout.js",
+    "build:extension": "bun build src/extension.ts --target=node --format=cjs --external vscode --outfile=dist/extension.cjs",
     "check": "bun run lint && bun run format:check && bun run typecheck",
     "code-loadout": "bun run src/cli.ts",
     "format": "oxfmt",
@@ -14,6 +20,7 @@
     "lint": "oxlint",
     "prepare": "nit install",
     "test": "bun test",
+    "test:extension": "bun run build:extension && bun build tests/extension.ts --target=node --format=cjs --external vscode --outfile=dist/extension-test.cjs && bun run tests/host.ts",
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
@@ -28,14 +35,26 @@
     "@pyyupsk/nit": "^0.4.0",
     "@types/bun": "latest",
     "@types/shell-quote": "^1.7.5",
+    "@types/vscode": "1.146.0",
+    "@vscode/test-electron": "^3.1.0",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0"
   },
   "peerDependencies": {
     "typescript": "^7"
   },
+  "contributes": {
+    "commands": [
+      {
+        "command": "code-loadout.explainCurrentProject",
+        "title": "Explain Current Project",
+        "category": "Code Loadout"
+      }
+    ]
+  },
   "engines": {
-    "node": ">=24"
+    "node": ">=24",
+    "vscode": "^1.146.0"
   },
   "nit": {
     "hooks": {

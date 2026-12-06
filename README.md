@@ -98,7 +98,20 @@ managed profiles. Other calls, including `code --diff`, `code --wait`,
 `code --profile` and individual files, pass through to VS Code.
 Use `command code .` to bypass the shell function for a call.
 
+## Explain inside VS Code
+
+Open this repository in VS Code and run **Run Extension** from the Run and
+Debug panel. In the Extension Development Host, open a local project and
+run **Code Loadout: Explain Current Project** from the Command Palette.
+The **Code Loadout** output channel shows the same report as the CLI.
+
 ## Development
 
 Run `bun run check` for lint, format and type checks, or `bun run test` for CLI tests.
 Git hooks are installed by `bun install`. They check staged whitespace and validate commit messages.
+
+On Arch Linux, run the Extension Host smoke test with the installed VS Code:
+
+```sh
+bun run test:extension --code /usr/share/code/code --headless
+```
