@@ -7,6 +7,21 @@
       "command": "bun",
       "args": ["run", "build:extension"],
       "problemMatcher": []
+    },
+    {
+      "label": "Check Code Loadout",
+      "type": "process",
+      "command": "bun",
+      "args": ["run", "check"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Test Code Loadout CLI",
+      "type": "process",
+      "command": "bun",
+      "args": ["run", "test"],
+      "group": "test",
+      "problemMatcher": []
     }
   ],
   "$schema": "vscode://schemas/tasks"
